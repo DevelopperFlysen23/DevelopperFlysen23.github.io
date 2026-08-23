@@ -1,0 +1,23 @@
+/* scada-view — accent + HMI layout */
+:root { --accent: #14b8a6; --accent2: #0ea5e9; }
+.scada-grid { display: grid; grid-template-columns: 1.1fr 1fr; grid-template-areas: "sch gau" "alm alm"; gap: 18px; align-items: start; }
+@media (max-width: 920px) { .scada-grid { grid-template-columns: 1fr; grid-template-areas: "sch" "gau" "alm"; } }
+.scada-schematic { grid-area: sch; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.scada-gauges { grid-area: gau; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.scada-alarms { grid-area: alm; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.scada-schematic h4, .scada-gauges h4, .scada-alarms h4 { font-size: 14px; color: var(--accent); margin-bottom: 10px; }
+.scada-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.scada-controls .btn { padding: 9px 14px; font-size: 13px; }
+.gauge-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: space-around; }
+.spark-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.spark { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.spark span { font-size: 11px; color: var(--text-dim); }
+.alarm { display: flex; align-items: center; gap: 10px; background: rgba(255,77,109,0.10); border: 1px solid rgba(255,77,109,0.4); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+.alarm.ack { background: var(--panel-2); border-color: var(--line); opacity: 0.6; }
+.alarm .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 8px var(--bad); flex: none; }
+.alarm.ack .dot { background: var(--good); box-shadow: none; }
+
+/* animated flow pipes */
+.pipe { transition: stroke 0.3s; }
+.pipe.on { stroke: var(--accent) !important; stroke-dasharray: 8 6; animation: flow 0.9s linear infinite; }
+@keyframes flow { to { stroke-dasharray: 8 6; stroke-dashoffset: -28; } }

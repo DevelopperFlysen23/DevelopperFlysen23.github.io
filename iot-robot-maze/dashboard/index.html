@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>IoT_ROBOT_CTRL :: MAZE-01 DASHBOARD</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --panel: #0d0f0d;
+    --green: #00ff66;
+    --green-dim: #0a8f3c;
+    --orange: #ff5500;
+    --amber: #ffcc00;
+    --text: #9dffb8;
+    --text-dim: #4a7a5c;
+    --mono: "Fira Code", "Courier New", Consolas, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--mono); font-size: 13px;
+    background-image:
+      linear-gradient(rgba(0,255,102,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,102,0.05) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    border: 1px solid var(--green-dim); background: var(--panel); padding: 10px 16px;
+  }
+  header .logo { color: var(--green); font-weight: bold; letter-spacing: 1px; }
+  header .logo span { color: var(--orange); }
+  #conn { font-size: 12px; }
+  #conn.on { color: var(--green); }
+  #conn.off { color: var(--orange); }
+  .wrap { max-width: 1150px; margin: 0 auto; padding: 16px; }
+  .grid { display: grid; grid-template-columns: 1fr 300px; gap: 14px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid #1c2a1f; padding: 12px; position: relative; }
+  .panel::before { content:""; position:absolute; top:0; left:0; width:12px; height:12px; border-top:2px solid var(--green-dim); border-left:2px solid var(--green-dim); }
+  .panel::after { content:""; position:absolute; bottom:0; right:0; width:12px; height:12px; border-bottom:2px solid var(--green-dim); border-right:2px solid var(--green-dim); }
+  .title { color: var(--orange); font-size: 11px; letter-spacing: 1px; margin-bottom: 8px; }
+
+  #map {
+    display: block; width: 100%; height: auto; background: #000;
+    border: 1px solid #163018; image-rendering: pixelated;
+  }
+  .side { display: flex; flex-direction: column; gap: 12px; }
+  .readout { font-size: 12px; line-height: 1.7; }
+  .readout b { color: var(--green); }
+  .readout .o { color: var(--orange); }
+  .readout .a { color: var(--amber); }
+
+  .sensor-bar { margin: 4px 0; }
+  .sensor-bar .row { display: flex; justify-content: space-between; font-size: 11px; }
+  .sensor-bar .track { height: 10px; background: #061006; border: 1px solid #163018; margin-top: 3px; }
+  .sensor-bar .fill { height: 100%; width: 0%; background: var(--green); transition: width .15s; }
+  .sensor-bar .fill.warn { background: var(--orange); }
+
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pad button {
+    background: #061006; color: var(--green); border: 1px solid var(--green-dim);
+    font-family: var(--mono); padding: 12px 6px; cursor: pointer; font-size: 12px; transition: all .15s;
+  }
+  .pad button:hover { background: rgba(0,255,102,0.12); box-shadow: 0 0 10px rgba(0,255,102,0.25); }
+  .pad button:active { background: var(--green); color: #000; }
+  .pad button.big { grid-column: span 3; }
+  .pad button.act { color: var(--orange); border-color: var(--orange-dim); }
+  .pad button.act:hover { background: rgba(255,85,0,0.12); box-shadow: 0 0 10px rgba(255,85,0,0.25); }
+
+  .log { height: 150px; overflow-y: auto; font-size: 11px; color: var(--text-dim); border: 1px solid #163018; background: #000; padding: 8px; }
+  .log .cmd { color: var(--green); }
+  footer { margin-top: 14px; text-align: center; color: var(--text-dim); font-size: 11px; border-top: 1px solid #1c2a1f; padding-top: 10px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">IoT_ROBOT_CTRL<span>::</span>MAZE-01</div>
+  <div id="conn" class="off">[BROKER] CONNECTING ...</div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <div class="title">// LIVE_MAZE_TELEMETRY :: broker.hivemq.com</div>
+      <canvas id="map" width="924" height="700"></canvas>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <div class="title">// TELEMETRY</div>
+        <div class="readout" id="readout">
+          MODE: <b id="v-mode">--</b><br>
+          POS: <b id="v-pos">-- , --</b><br>
+          HEADING: <b id="v-head">--</b> deg<br>
+          SPEED: <b id="v-speed">--</b> u/s<br>
+          BATTERY: <b id="v-batt">--</b> %<br>
+          DISTANCE: <b id="v-dist">--</b> u<br>
+          LAST_UPDATE: <b id="v-last">--</b><br>
+          GOAL: <b id="v-goal">--</b>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="title">// VIRTUAL_SENSORS</div>
+        <div class="sensor-bar">
+          <div class="row"><span>FRONT</span><span id="s-fr">--</span></div>
+          <div class="track"><div class="fill" id="f-fr"></div></div>
+        </div>
+        <div class="sensor-bar">
+          <div class="row"><span>LEFT</span><span id="s-lf">--</span></div>
+          <div class="track"><div class="fill" id="f-lf"></div></div>
+        </div>
+        <div class="sensor-bar">
+          <div class="row"><span>RIGHT</span><span id="s-rg">--</span></div>
+          <div class="track"><div class="fill" id="f-rg"></div></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="title">// REMOTE_CONTROL :: MQTT</div>
+        <div class="pad">
+          <button class="act big" onclick="send('start')">[ START_AUTO ]</button>
+          <button onclick="send('forward')">&#9650; FWD</button>
+          <button class="act" onclick="send('stop')">STOP</button>
+          <button onclick="send('right')">RIGHT &#9656;</button>
+          <button onclick="send('backward')">&#9660; BWD</button>
+          <button onclick="send('left')">&#9668; LEFT</button>
+          <button class="act big" onclick="send('stop')">[ IDLE ]</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="title">// MQTT_LOG</div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>IoT AUTONOMOUS MOBILE ROBOT :: MAZE-01 &mdash; SIM over MQTT :: broker.hivemq.com:1883</footer>
+
+<script>
+/* ==================== MQTT CONFIG ==================== */
+const TOPIC_TELEMETRY = "industrial/robot/maze-01/telemetry";
+const TOPIC_STATUS    = "industrial/robot/maze-01/status";
+const TOPIC_CMD       = "industrial/robot/maze-01/cmd";
+const TOPIC_MAP       = "industrial/robot/maze-01/map";
+const TOPIC_MAP_GET   = "industrial/robot/maze-01/map/get";
+
+const canvas = document.getElementById("map");
+const ctx = canvas.getContext("2d");
+const TILE = 28;
+
+let map = null;          // maze layout
+let robot = null;        // latest telemetry
+let trail = [];          // path trail drawn client-side
+const MAX_TRAIL = 4000;
+
+const logEl = document.getElementById("log");
+function logLine(c, o) {
+  const div = document.createElement("div");
+  if (c) div.innerHTML = '<span class="cmd">' + c + "</span>";
+  if (o) div.innerHTML += " " + o;
+  logEl.appendChild(div);
+  while (logEl.children.length > 40) logEl.removeChild(logEl.firstChild);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+/* ==================== MQTT CLIENT ==================== */
+const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+  clientId: "dash-maze-01-" + Math.random().toString(16).slice(2, 10),
+  clean: true
+});
+
+const conn = document.getElementById("conn");
+client.on("connect", () => {
+  conn.textContent = "[BROKER] ONLINE :: broker.hivemq.com";
+  conn.className = "on";
+  logLine("$ connect broker.hivemq.com:8884", "OK");
+  client.subscribe([TOPIC_TELEMETRY, TOPIC_STATUS, TOPIC_MAP], { qos: 1 });
+  client.publish(TOPIC_MAP_GET, "GET");   // ask the robot for the maze
+});
+client.on("close", () => {
+  conn.textContent = "[BROKER] OFFLINE";
+  conn.className = "off";
+});
+client.on("message", (topic, payload) => {
+  const msg = payload.toString();
+  if (topic === TOPIC_TELEMETRY) {
+    robot = JSON.parse(msg);
+    if (map && robot) trail.push([robot.x, robot.y]);
+    if (trail.length > MAX_TRAIL) trail.shift();
+    updateReadout();
+    draw();
+  } else if (topic === TOPIC_STATUS) {
+    const st = JSON.parse(msg);
+    logLine("$ status", st.state + " | batt=" + st.battery + "% | dist=" + st.distance);
+    if (map && st.goal) document.getElementById("v-goal").textContent =
+      Math.round(st.goal[0]) + "," + Math.round(st.goal[1]);
+  } else if (topic === TOPIC_MAP) {
+    map = JSON.parse(msg);
+    logLine("$ map received", map.grid.length + "x" + map.grid[0].length + " tiles");
+    draw();
+  }
+});
+
+function send(cmd) {
+  const payload = JSON.stringify({ cmd: cmd, from: "dashboard" });
+  client.publish(TOPIC_CMD, payload, { qos: 1 });
+  logLine("$ pub " + TOPIC_CMD, cmd);
+}
+
+/* ==================== RENDERING ==================== */
+function draw() {
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!map) {
+    ctx.fillStyle = "#4a7a5c";
+    ctx.font = "14px Consolas, monospace";
+    ctx.fillText("WAITING FOR MAP OVER MQTT ...", 30, 60);
+    return;
+  }
+  // walls
+  const rows = map.grid;
+  for (let ty = 0; ty < rows.length; ty++) {
+    for (let tx = 0; tx < rows[ty].length; tx++) {
+      const x = tx * TILE, y = ty * TILE;
+      if (rows[ty][tx] === "1") {
+        ctx.fillStyle = "#0f2016";
+        ctx.fillRect(x, y, TILE, TILE);
+        ctx.strokeStyle = "#0a8f3c";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, TILE, TILE);
+      } else {
+        ctx.strokeStyle = "#101a10";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x + 0.5, y + 0.5, TILE, TILE);
+      }
+    }
+  }
+  // goal
+  const gx = map.goal[0], gy = map.goal[1];
+  ctx.strokeStyle = "#ffcc00";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(gx, gy, 10, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = "#ffcc00";
+  ctx.beginPath(); ctx.arc(gx, gy, 3, 0, Math.PI * 2); ctx.fill();
+  // start marker
+  ctx.fillStyle = "#0a8f3c";
+  ctx.fillRect(map.start[0] - 4, map.start[1] - 4, 8, 8);
+
+  // trail
+  if (trail.length > 1) {
+    ctx.strokeStyle = "#00ff66";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(trail[0][0], trail[0][1]);
+    for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i][0], trail[i][1]);
+    ctx.stroke();
+  }
+
+  if (robot) {
+    // sensor rays
+    const r = robot.sensors || {};
+    const rays = [["front", 0], ["left", -45], ["right", 45]];
+    for (const [k, off] of rays) {
+      const d = r[k] || 0;
+      const a = (robot.heading + off) * Math.PI / 180;
+      const tx = robot.x + Math.cos(a) * d;
+      const ty = robot.y + Math.sin(a) * d;
+      ctx.strokeStyle = (d < 34) ? "#ff5500" : "#00ff66";
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(robot.x, robot.y); ctx.lineTo(tx, ty); ctx.stroke();
+    }
+    // body
+    ctx.fillStyle = "#0d140d";
+    ctx.strokeStyle = "#ff5500";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(robot.x, robot.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // heading needle
+    const a = robot.heading * Math.PI / 180;
+    ctx.strokeStyle = "#ff5500";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(robot.x, robot.y);
+    ctx.lineTo(robot.x + Math.cos(a) * 9, robot.y + Math.sin(a) * 9);
+    ctx.stroke();
+  }
+}
+
+/* ==================== READOUT ==================== */
+function updateReadout() {
+  if (!robot) return;
+  const s = robot.sensors || {};
+  document.getElementById("v-mode").textContent = robot.mode;
+  document.getElementById("v-pos").textContent = robot.x + " , " + robot.y;
+  document.getElementById("v-head").textContent = robot.heading;
+  document.getElementById("v-speed").textContent = robot.speed;
+  document.getElementById("v-batt").textContent = robot.battery;
+  document.getElementById("v-dist").textContent = robot.distance;
+  document.getElementById("v-last").textContent = new Date().toLocaleTimeString();
+
+  const max = 160;
+  setBar("f-fr", "s-fr", s.front, max);
+  setBar("f-lf", "s-lf", s.left, max);
+  setBar("f-rg", "s-rg", s.right, max);
+}
+function setBar(fillId, txtId, val, max) {
+  document.getElementById(txtId).textContent = (val === undefined) ? "--" : val.toFixed(1);
+  const f = document.getElementById(fillId);
+  const pct = Math.min(100, (val / max) * 100);
+  f.style.width = pct + "%";
+  f.className = "fill" + (val < 34 ? " warn" : "");
+}
+
+setInterval(draw, 1000);   // re-draw if robot is not streaming
+</script>
+</body>
+</html>

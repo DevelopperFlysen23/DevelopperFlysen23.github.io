@@ -1,0 +1,10 @@
+{
+  "device_id": "TRK-ESP32-0001",
+  "lat": 48.1173,
+  "lon": 11.5167,
+  "altitude": 545.4,
+  "locked": false,
+  "battery": 87,
+  "speed_knots": 0.0,
+  "updated_at": "2026-08-22T23:12:16Z"
+}

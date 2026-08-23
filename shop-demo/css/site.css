@@ -1,0 +1,8 @@
+/* shop-demo — accent + cart row */
+:root { --accent: #ff2e88; --accent2: #fb7185; }
+.cart-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.cart-row > span { min-width: 20px; text-align: center; font-weight: 800; }
+.cart-row .rb-x { background: none; border: none; color: var(--bad); cursor: pointer; font-size: 16px; }
+@media (max-width: 560px) {
+  .modal .m-body[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
+}

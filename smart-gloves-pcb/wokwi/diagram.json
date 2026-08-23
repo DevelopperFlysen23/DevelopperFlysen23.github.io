@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "author": "SANI - Smart Gloves RSL",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": -40, "left": -420, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "flex1", "top": -190, "left": -110, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "flex2", "top": -110, "left": -110, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "flex3", "top": -30, "left": -110, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "flex4", "top": 50, "left": -110, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "flex5", "top": 130, "left": -110, "attrs": {} },
+    { "type": "wokwi-led", "id": "led1", "top": -200, "left": 180, "attrs": { "color": "green" } },
+    { "type": "wokwi-led", "id": "led2", "top": -150, "left": 180, "attrs": { "color": "red" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "flex1:VCC", "esp:3V3", "red", [] ],
+    [ "flex1:GND", "esp:GND.1", "black", [] ],
+    [ "flex1:SIG", "esp:VP", "green", [] ],
+    [ "flex2:VCC", "esp:3V3", "red", [] ],
+    [ "flex2:GND", "esp:GND.1", "black", [] ],
+    [ "flex2:SIG", "esp:VN", "green", [] ],
+    [ "flex3:VCC", "esp:3V3", "red", [] ],
+    [ "flex3:GND", "esp:GND.1", "black", [] ],
+    [ "flex3:SIG", "esp:34", "green", [] ],
+    [ "flex4:VCC", "esp:3V3", "red", [] ],
+    [ "flex4:GND", "esp:GND.1", "black", [] ],
+    [ "flex4:SIG", "esp:35", "green", [] ],
+    [ "flex5:VCC", "esp:3V3", "red", [] ],
+    [ "flex5:GND", "esp:GND.1", "black", [] ],
+    [ "flex5:SIG", "esp:32", "green", [] ],
+    [ "led1:A", "esp:26", "green", [] ],
+    [ "led1:C", "esp:GND.1", "black", [] ],
+    [ "led2:A", "esp:27", "green", [] ],
+    [ "led2:C", "esp:GND.1", "black", [] ]
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,50 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOT//WIRE — Wired Node Simulator</title>
+  <link rel="stylesheet" href="../common.css" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand" onclick="location.href='../portfolio.html'"><span class="dot"></span><b>IOT</b><span>//WIRE</span></div>
+    <nav class="nav">
+      <a href="#" class="active">Simulator</a>
+      <a href="#" onclick="document.getElementById('schema').scrollIntoView();return false;">Schematic</a>
+    </nav>
+  </div>
+
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Wired Node Simulator</h2>
+      <span class="meta">live schematic — microcontroller to peripherals</span>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn btn-primary" id="run">Pause</button>
+      <span class="count" id="status">running</span>
+      <span class="spacer"></span>
+      <span class="chip" id="pkt">packets: 0</span>
+      <span class="chip" id="uptime">uptime: 0s</span>
+    </div>
+
+    <div class="iot-layout">
+      <div class="panel schema-panel">
+        <svg id="schema" viewBox="0 0 920 620" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="legend">
+          <span><i class="dot s"></i> sensor sample (device -&gt; MCU)</span>
+          <span><i class="dot a"></i> command (MCU -&gt; device)</span>
+        </div>
+      </div>
+      <div class="panel inspect" id="inspect">
+        <div class="inspect-empty">Select a device on the schematic to inspect its telemetry and drive actuators.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

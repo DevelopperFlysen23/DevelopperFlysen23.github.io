@@ -1,0 +1,11 @@
+/* dev-toolkit — site accent + small layout tweaks */
+:root {
+  --accent: #22d3ee;
+  --accent2: #3b82f6;
+}
+.tool-panel textarea, .tool-panel input, .tool-panel pre { font-family: "Cascadia Code", Consolas, monospace; }
+.tool-panel label { display: block; font-size: 12px; color: var(--text-dim); }
+.tool-panel label input { margin-top: 4px; }
+@media (max-width: 640px) {
+  #md .grid, .tool-panel > div[style*="grid-template-columns:1fr 1fr"] { grid-template-columns: 1fr !important; }
+}

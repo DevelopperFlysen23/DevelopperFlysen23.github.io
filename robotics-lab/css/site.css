@@ -1,0 +1,13 @@
+/* robotics-lab — accent + sim layout */
+:root { --accent: #ff8a00; --accent2: #ffb703; }
+.rl-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+@media (max-width: 920px) { .rl-grid { grid-template-columns: 1fr; } }
+.rl-controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+.rl-controls .seg { display: flex; gap: 6px; }
+.rl-side { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.rl-tele { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rl-tele div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.rl-tele span { display: block; color: var(--text-dim); font-size: 11px; }
+.rl-tele b { color: var(--accent); font-size: 16px; }
+#sliders label { display: block; font-size: 13px; color: var(--text-dim); }
+#sliders input { width: 100%; margin-top: 4px; }

@@ -1,0 +1,41 @@
+.iot-layout { display: grid; grid-template-columns: 1fr 320px; gap: 16px; align-items: stretch; }
+.schema-panel { padding: 0; overflow: hidden; position: relative; }
+#schema { width: 100%; height: auto; display: block; background: #0c0f15; border-radius: var(--radius); }
+
+.legend { position: absolute; bottom: 10px; left: 14px; display: flex; gap: 16px; font-size: 12px; color: var(--text-dim); background: rgba(12,15,21,0.72); padding: 6px 10px; border-radius: 8px; }
+.legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+.legend .dot.s { background: var(--accent); }
+.legend .dot.a { background: var(--warn); }
+
+/* schematic capture styling */
+.sch-head { fill: var(--text); font: 700 15px var(--mono); }
+.sch-sub { fill: var(--text-dim); font: 500 11px var(--mono); }
+.sym-mcu { fill: #11161f; stroke: var(--line); stroke-width: 2; }
+.sym-dev { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; transition: 0.15s; }
+.sym-dev.sel { stroke: var(--accent); stroke-width: 2.5; }
+.sym-ref { fill: var(--accent); font: 700 13px var(--mono); }
+.sym-name { fill: var(--text); font: 600 12px var(--font); }
+.sym-val { fill: var(--text-dim); font: 700 12px var(--mono); }
+.pin-stub { stroke: #6b7686; stroke-width: 2; }
+.net-label { font: 600 10px var(--mono); }
+.pin-label { fill: var(--text-dim); font: 500 10px var(--mono); }
+.bus { stroke: #2a313c; stroke-width: 3; }
+.junc { fill: #6b7686; }
+.wire { stroke-width: 2; fill: none; }
+.wire.live { stroke-width: 3.5; }
+.packet { stroke: rgba(255,255,255,0.6); stroke-width: 1; }
+
+/* inspector */
+.inspect { padding: 16px; }
+.inspect-empty { color: var(--text-dim); font-size: 14px; }
+.insp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.insp-head b { font-size: 16px; }
+.insp-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.insp-row span { color: var(--text-dim); }
+.spark { margin: 12px 0; }
+.spark svg { width: 100%; height: 60px; }
+.insp-note { color: var(--text-dim); font-size: 12px; margin-top: 8px; }
+
+@media (max-width: 860px) {
+  .iot-layout { grid-template-columns: 1fr; }
+}

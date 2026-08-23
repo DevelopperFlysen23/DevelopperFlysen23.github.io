@@ -1,0 +1,76 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOT//TRACK — Telegram Vehicle Tracker</title>
+  <link rel="stylesheet" href="../common.css" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+  <header class="topbar">
+    <span>iOT//TRACK <b>Telegram Vehicle Locator</b></span>
+    <span class="topbar-status"><span id="status">running</span> · <span id="uplink">GSM uplink active</span></span>
+  </header>
+
+  <main class="iot-layout">
+    <section class="panel schema-panel">
+      <svg id="map" viewBox="0 0 900 560" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="map-legend">
+        <span><i class="sw veh"></i> vehicle</span>
+        <span><i class="sw pin"></i> last known</span>
+        <span><i class="sw gsm"></i> GSM / cloud</span>
+        <span><i class="sw r"></i> route</span>
+      </div>
+    </section>
+
+    <aside class="panel tele-app">
+      <div class="tele-bar">
+        <button class="t-icon t-back" aria-label="back"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="t-avatar">TB</div>
+        <div class="t-meta">
+          <div class="t-name">TrackerBot</div>
+          <div class="t-status" id="tStatus">online</div>
+        </div>
+        <button class="t-icon" aria-label="call"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.2 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.5 21 3 13.5 3 4.6 3 4 3.4 3.6 4 3.6h3.4c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.4 0 .8-.3 1z" fill="currentColor"/></svg></button>
+        <button class="t-icon" aria-label="info"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="8" r="1.3" fill="currentColor"/><rect x="11" y="10.5" width="2" height="6" rx="1" fill="currentColor"/></svg></button>
+      </div>
+
+      <div class="tele-controls">
+        <button id="run" class="t-ctl">Pause</button>
+        <select id="vehtype" class="select">
+          <option value="car">Car tracker</option>
+          <option value="moto">Motorbike tracker</option>
+        </select>
+      </div>
+
+      <div class="dev-strip">
+        <div class="dev-cell"><span>GPS</span><b id="gpsFix">fix</b></div>
+        <div class="dev-cell"><span>SATS</span><b id="gpsSats">0</b></div>
+        <div class="dev-cell"><span>GSM</span><b id="gsmBars">0</b></div>
+        <div class="dev-cell"><span>BAT</span><b id="bat">100%</b></div>
+      </div>
+
+      <div id="chat" class="tele-chat"></div>
+
+      <div class="quick-row">
+        <button class="chip" data-cmd="locate">/locate</button>
+        <button class="chip" data-cmd="status">/status</button>
+        <button class="chip" data-cmd="lock">/lock</button>
+        <button class="chip" data-cmd="unlock">/unlock</button>
+      </div>
+
+      <div class="tele-input">
+        <button class="t-icon t-attach" aria-label="attach"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M16.5 7.5l-6.8 6.8a2 2 0 002.8 2.8l6.8-6.8a4 4 0 10-5.6-5.6l-6.8 6.8a6 6 0 108.5 8.5l5.9-5.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input id="msg" class="t-field" placeholder="Message" autocomplete="off" />
+        <button class="t-icon t-send" id="send" aria-label="send"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2.2-7.2L3 11z" fill="currentColor"/></svg></button>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

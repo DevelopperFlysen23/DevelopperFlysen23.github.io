@@ -1,0 +1,11 @@
+/* blog-os — accent + article typography */
+:root { --accent: #8b5cf6; --accent2: #6366f1; }
+.blog-post { max-width: 820px; }
+.blog-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.blog-body { font-size: 16px; line-height: 1.75; color: var(--text); margin-top: 8px; }
+.blog-body h1, .blog-body h2, .blog-body h3 { color: var(--text); margin: 18px 0 8px; }
+.blog-body h2 { font-size: 22px; border-left: 3px solid var(--accent); padding-left: 10px; }
+.blog-body h3 { font-size: 18px; color: var(--accent); }
+.blog-body pre { background: #06070d; border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow: auto; margin: 12px 0; font-family: Consolas, monospace; font-size: 13px; color: var(--good); }
+.blog-body code { background: var(--panel-2); padding: 2px 6px; border-radius: 5px; font-family: Consolas, monospace; font-size: 13px; }
+.blog-body blockquote { border-left: 3px solid var(--accent); padding: 4px 14px; margin: 12px 0; color: var(--text-dim); font-style: italic; background: var(--panel); border-radius: 0 8px 8px 0; }

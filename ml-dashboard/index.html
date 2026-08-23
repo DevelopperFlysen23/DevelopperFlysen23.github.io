@@ -1,0 +1,66 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ML//DASHBOARD — Iris Classification</title>
+  <link rel="stylesheet" href="../common.css" />
+  <link rel="stylesheet" href="css/site.css" />
+</head>
+<body>
+  <header class="topbar">
+    <span>ML//DASHBOARD <b>Iris Classification</b></span>
+    <span class="topbar-status"><span id="status">ready</span></span>
+  </header>
+
+  <main class="wrap">
+    <section class="metrics">
+      <div class="metric"><span class="m-label">DATASET SIZE</span><b class="m-val">150 samples</b><span class="m-unit"> rows</span></div>
+      <div class="metric"><span class="m-label">FEATURES</span><b class="m-val">4</b><span class="m-unit"> (sepal/petal)</span></div>
+      <div class="metric"><span class="m-label">CLASSES</span><b class="m-val">3</b><span class="m-unit"> (setosa/versicolor/virginica)</span></div>
+    </section>
+
+    <div class="grid-main">
+      <!-- LEFT: controls & dataset preview -->
+      <section class="panel">
+        <div class="p-title">PARAMETERS</div>
+        <div class="query-box">
+          <div class="p-sub">k‑NN neighbours</div>
+          <input id="k-input" type="number" min="3" max="10" value="3" style="width:60px;">
+          <span id="k-value">3</span>
+          <button id="run-btn" class="btn">Re‑run</button>
+        </div>
+        <div class="p-sub">DATA PREVIEW</div>
+        <table style="width:100%; border-collapse:collapse; margin-top:6px;">
+          <thead>
+            <tr style="font:600 10px var(--mono); color:#64748b;">
+              <th>#</th><th>sepal length</th><th>sepal width</th><th>petal length</th><th>petal width</th><th>species</th>
+            </thead>
+            <tbody id="data-preview">
+              <!-- first 10 rows injected by app.js -->
+            </tbody>
+          </thead>
+        </table>
+      </section>
+
+      <!-- RIGHT: results -->
+      <section class="panel">
+        <div class="p-title">RESULTS</div>
+        <div class="results">
+          <div class="acc-line"><span>Accuracy</span><b id="accuracy">0%</b></div>
+          <div class="cm-box" id="confusion"></div>
+          <div class="pr-line"><span>Precision</span><div id="precision"></div></div>
+          <div class="pr-line"><span>Recall</span><div id="recall"></div></div>
+        </div>
+        <div class="p-sub">MATLAB CODE SNIPPET</div>
+        <textarea id="matlab-code" rows="6" cols="30" readonly style="width:100%; background:#0f172a; border:1px solid #334155; border-radius:3px; color:#e2e8f0; font:12px var(--font); padding:6px;"></textarea>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

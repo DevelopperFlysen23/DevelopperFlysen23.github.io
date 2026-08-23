@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GROUND_STATION :: AC-001 MAINTENANCE DASHBOARD</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+  :root {
+    --bg:#05080c; --panel:#0a1118; --green:#00ff5a; --cyan:#00dcff;
+    --amber:#ffaa00; --red:#ff2828; --white:#eaf0f5; --dim:#5a6e78;
+    --mono:"Fira Code","Courier New",Consolas,monospace;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--white); font-family:var(--mono); font-size:13px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;
+    padding:10px 16px; border-bottom:1px solid #16242e; background:var(--panel); }
+  header .logo { color:var(--green); letter-spacing:1px; }
+  header .logo span { color:var(--cyan); }
+  #conn { font-size:12px; }
+  #conn.on { color:var(--green); } #conn.off { color:var(--red); }
+  .wrap { max-width:1180px; margin:0 auto; padding:16px; }
+  .grid { display:grid; grid-template-columns:1fr 320px; gap:14px; }
+  @media (max-width:960px){ .grid{grid-template-columns:1fr;} }
+  .panel { background:var(--panel); border:1px solid #16242e; padding:12px; margin-bottom:14px; }
+  .title { color:var(--cyan); font-size:11px; letter-spacing:1px; margin-bottom:8px; }
+  .readout { font-size:12px; line-height:1.8; }
+  .readout b { color:var(--green); }
+  .readout .a { color:var(--amber); }
+  #att { display:block; width:100%; background:#000; border:1px solid #16242e; }
+  #charts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  canvas.chart { width:100%; height:150px; background:#000; border:1px solid #16242e; }
+  .lamp { display:inline-block; padding:3px 10px; border:1px solid var(--dim); color:var(--dim); font-size:12px; }
+  .lamp.on { color:#000; background:var(--red); border-color:var(--red); animation:blink 0.35s step-end infinite; }
+  @keyframes blink { 50%{ opacity:0.35; } }
+  .pad { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pad button { background:#000; color:var(--cyan); border:1px solid #1d3a4a; font-family:var(--mono);
+    padding:12px; cursor:pointer; font-size:12px; }
+  .pad button:hover { background:#0a1a24; }
+  .pad button.warn { color:var(--amber); border-color:#4a3410; }
+  .log { height:140px; overflow-y:auto; font-size:11px; color:var(--dim); background:#000; padding:8px; border:1px solid #16242e; }
+  .log .cmd { color:var(--green); }
+  footer { text-align:center; color:var(--dim); font-size:11px; padding:14px; border-top:1px solid #16242e; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">GROUND_STATION<span>::</span>AC-001 · AIRCRAFT HEALTH MONITORING</div>
+  <div id="conn" class="off">[BROKER] CONNECTING ...</div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <div class="title">// ATTITUDE :: PFD FEED (KALMAN-FILTERED)</div>
+      <canvas id="att" width="800" height="320"></canvas>
+      <div id="charts" style="margin-top:12px;">
+        <canvas class="chart" id="cIas" width="520" height="150"></canvas>
+        <canvas class="chart" id="cAlt" width="520" height="150"></canvas>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="title">// TELEMETRY</div>
+      <div class="readout">
+        AIRSPEED: <b id="v-ias">--</b> kt<br>
+        ALTITUDE: <b id="v-alt">--</b> ft<br>
+        HEADING: <b id="v-hdg">--</b> deg<br>
+        PITCH: <b id="v-pit">--</b> deg &nbsp;&nbsp; ROLL: <b id="v-rol">--</b> deg<br>
+        V/S: <b id="v-vsi">--</b> fpm &nbsp;&nbsp; G: <b id="v-g">--</b><br>
+        MODE: <b id="v-mode">--</b><br>
+        LAST UPDATE: <b id="v-last">--</b>
+      </div>
+      <div style="margin-top:10px;">
+        <span class="lamp" id="stall-lamp">STALL</span>
+        <span class="lamp" id="mqtt-lamp" style="float:right;">MQTT</span>
+      </div>
+    </div>
+
+    <div class="panel" style="grid-column:1/-1; margin-bottom:14px;">
+      <div class="title">// GROUND COMMANDS</div>
+      <div class="pad">
+        <button class="warn" onclick="send('stall')">[ TRIGGER STALL DEMO ]</button>
+        <button onclick="send('reset')">[ RESET FLIGHT ]</button>
+        <button onclick="send('raw')">[ SHOW RAW SENSORS ]</button>
+        <button onclick="send('filtered')">[ SHOW KALMAN-FILTERED ]</button>
+      </div>
+    </div>
+
+    <div class="panel" style="grid-column:1/-1;">
+      <div class="title">// MQTT_LOG</div>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<footer>GLASS-COCKPIT EFIS :: SIM TO GROUND LINK OVER MQTT :: broker.hivemq.com:1883</footer>
+
+<script>
+/* ==================== MQTT ==================== */
+const TOPIC_TELEMETRY = "aerodata/aircraft/AC-001/telemetry";
+const TOPIC_STATUS    = "aerodata/aircraft/AC-001/status";
+const TOPIC_CMD       = "aerodata/aircraft/AC-001/cmd";
+
+const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+  clientId: "ground-" + Math.random().toString(16).slice(2,10), clean: true
+});
+
+const conn = document.getElementById("conn");
+client.on("connect", () => {
+  conn.textContent = "[BROKER] ONLINE :: broker.hivemq.com"; conn.className = "on";
+  client.subscribe([TOPIC_TELEMETRY, TOPIC_STATUS], { qos:1 });
+  document.getElementById("mqtt-lamp").classList.add("on");
+  log("$ connect broker.hivemq.com", "OK");
+});
+client.on("close", () => { conn.textContent = "[BROKER] OFFLINE"; conn.className="off";
+  document.getElementById("mqtt-lamp").classList.remove("on"); });
+client.on("message", (topic, payload) => {
+  const m = JSON.parse(payload.toString());
+  if (topic === TOPIC_TELEMETRY) { handleTelemetry(m); }
+  else if (topic === TOPIC_STATUS) { handleStatus(m); }
+});
+
+function send(cmd) {
+  client.publish(TOPIC_CMD, JSON.stringify({cmd}), { qos:1 });
+  log("$ pub " + TOPIC_CMD, cmd);
+}
+function log(c, o) {
+  const d = document.createElement("div");
+  if (c) d.innerHTML = '<span class="cmd">' + c + "</span> " + (o||"");
+  else if (o) d.textContent = o;
+  const el = document.getElementById("log");
+  el.appendChild(d); while (el.children.length > 40) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+/* ==================== TELEMETRY ==================== */
+const iasHist = [], altHist = [], MAX = 90;
+function handleTelemetry(m) {
+  const f = m.filtered, r = m.raw;
+  document.getElementById("v-ias").textContent = f.airspeed_kt;
+  document.getElementById("v-alt").textContent = Math.round(f.altitude_ft);
+  document.getElementById("v-hdg").textContent = Math.round(f.heading_deg);
+  document.getElementById("v-pit").textContent = f.pitch_deg.toFixed(1);
+  document.getElementById("v-rol").textContent = f.roll_deg.toFixed(1);
+  document.getElementById("v-vsi").textContent = Math.round(f.vsi_fpm);
+  document.getElementById("v-g").textContent = (f.g||1).toFixed(2);
+  document.getElementById("v-last").textContent = new Date().toLocaleTimeString();
+  const lamp = document.getElementById("stall-lamp");
+  lamp.classList.toggle("on", !!m.stall);
+  document.getElementById("v-mode").textContent = m.stall ? "STALL" : "AIRBORNE / " + m.autopilot;
+
+  iasHist.push({raw:r.airspeed_kt, filt:f.airspeed_kt});
+  altHist.push({raw:r.altitude_ft, filt:f.altitude_ft});
+  if (iasHist.length > MAX) iasHist.shift();
+  if (altHist.length > MAX) altHist.shift();
+  drawChart("cIas", iasHist, "AIRSPEED kt", 0);
+  drawChart("cAlt", altHist, "ALTITUDE ft", 1);
+  drawAtt(f.roll_deg, f.pitch_deg);
+}
+function handleStatus(m) {
+  document.getElementById("v-mode").textContent = m.state;
+  log("$ status", m.state + " | ALT " + m.altitude_ft + " ft | IAS " + m.airspeed_kt + " kt | noise↓ " + (m.filter_noise_reduction_pct||0) + "%");
+}
+
+/* ==================== CHARTS ==================== */
+function drawChart(id, hist, label, idx) {
+  const cv = document.getElementById(id), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.font = "10px Consolas, monospace";
+  ctx.fillStyle = "#5a6e78"; ctx.fillText(label, 6, 14);
+  if (hist.length < 2) return;
+  let lo=1e9, hi=-1e9;
+  hist.forEach(p => { [p.raw,p.filt].forEach(v => { if(v<lo)lo=v; if(v>hi)hi=v; }); });
+  const pad = Math.max((hi-lo)*0.15, 1); lo-=pad; hi+=pad;
+  const X = i => i/(MAX-1)*(W-20)+10;
+  const Y = v => H-18 - (v-lo)/(hi-lo)*(H-36);
+  ctx.strokeStyle = "#ffaa00"; ctx.beginPath();
+  hist.forEach((p,i) => i?ctx.lineTo(X(i),Y(p.raw)):ctx.moveTo(X(i),Y(p.raw))); ctx.stroke();
+  ctx.strokeStyle = "#00ff5a"; ctx.beginPath();
+  hist.forEach((p,i) => i?ctx.lineTo(X(i),Y(p.filt)):ctx.moveTo(X(i),Y(p.filt))); ctx.stroke();
+  ctx.fillStyle = "#ffaa00"; ctx.fillText("raw", 6, H-6);
+  ctx.fillStyle = "#00ff5a"; ctx.fillText("kalman", 60, H-6);
+}
+
+/* ==================== ATTITUDE ==================== */
+function drawAtt(roll, pitch) {
+  const cv = document.getElementById("att"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, cx = W/2, cy = H/2, R = Math.min(W,H)*0.32;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(cx, cy); ctx.rotate(-roll*Math.PI/180);
+  const off = pitch * 3.4;
+  ctx.fillStyle = "#224ea5"; ctx.fillRect(-W,-H+off,2*W,2*H);
+  ctx.fillStyle = "#704a1e"; ctx.fillRect(-W,off,2*W,2*H);
+  ctx.strokeStyle = "#eaf0f5"; ctx.lineWidth=2; ctx.beginPath();
+  ctx.moveTo(-W,off); ctx.lineTo(2*W,off); ctx.stroke();
+  ctx.strokeStyle="#eaf0f5"; ctx.lineWidth=1.5;
+  for (let p=-30;p<=30;p+=10){
+    const y = off - p*3.4;
+    ctx.beginPath(); ctx.moveTo(-20,y); ctx.lineTo(20,y); ctx.stroke();
+    ctx.fillStyle="#eaf0f5"; ctx.font="11px Consolas"; ctx.fillText(Math.abs(p), 26, y+4);
+  }
+  ctx.restore();
+  ctx.strokeStyle = "#0a1118"; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke();
+  ctx.strokeStyle = "#5a6e78"; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(cx,cy,R,0,7); ctx.stroke();
+  ctx.fillStyle="#00ff5a"; ctx.beginPath();
+  ctx.moveTo(cx,cy-14); ctx.lineTo(cx+14,cy+8); ctx.lineTo(cx-14,cy+8); ctx.closePath(); ctx.fill();
+}
+</script>
+</body>
+</html>

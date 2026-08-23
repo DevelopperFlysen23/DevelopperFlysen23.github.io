@@ -1,0 +1,66 @@
+{
+  "basics": {
+    "name": "Marc Lefebvre",
+    "label": "Senior Embedded Systems Engineer",
+    "email": "marc.lefebvre@example.com",
+    "phone": "+33 6 12 34 56 78",
+    "url": "https://marc-lefebvre.example.com",
+    "summary": "Embedded systems engineer with nine years of experience designing real-time firmware for industrial automation and transportation. Focused on safety-critical C, RTOS scheduling, and low-power wireless networks.",
+    "location": {
+      "city": "Lyon",
+      "region": "Auvergne-Rhone-Alpes",
+      "countryCode": "FR"
+    },
+    "profiles": [
+      { "network": "GitHub", "username": "mclefebvre", "url": "https://github.com/mclefebvre" },
+      { "network": "LinkedIn", "username": "marc-lefebvre", "url": "https://linkedin.com/in/marc-lefebvre" }
+    ]
+  },
+  "work": [
+    {
+      "company": "Atelier Industriel SARL",
+      "position": "Lead Firmware Engineer",
+      "startDate": "2019-03-01",
+      "endDate": "2024-06-30",
+      "summary": "Led a team of four engineers building the control firmware for a line of programmable logic controllers.",
+      "highlights": [
+        "Reduced scheduler jitter from 120 us to 18 us by reworking the task preemption model.",
+        "Designed a field-upgradable bootloader with signed image verification.",
+        "Cut device power draw by 31 percent using adaptive clock gating."
+      ]
+    },
+    {
+      "company": "Transrail Systems",
+      "position": "Embedded Software Engineer",
+      "startDate": "2015-09-01",
+      "endDate": "2019-02-28",
+      "summary": "Developed diagnostics firmware for rail signaling equipment.",
+      "highlights": [
+        "Implemented a CANopen stack used across six product families.",
+        "Built a hardware-in-the-loop test harness in Python."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "INSA Lyon",
+      "area": "Computer Engineering",
+      "studyType": "M.Sc.",
+      "startDate": "2013-09-01",
+      "endDate": "2015-07-31",
+      "score": "Graduated with honors"
+    }
+  ],
+  "skills": [
+    { "name": "C", "level": "Expert" },
+    { "name": "Rust", "level": "Advanced" },
+    { "name": "Python", "level": "Advanced" },
+    { "name": "RTOS", "level": "Expert" },
+    { "name": "CAN / CANopen", "level": "Advanced" },
+    { "name": "FreeRTOS", "level": "Advanced" }
+  ],
+  "languages": [
+    { "language": "French", "fluency": "Native" },
+    { "language": "English", "fluency": "Fluent" }
+  ]
+}

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SCADA :: VIRTUAL_PLC FACTORY-01 MAINTENANCE</title>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<style>
+  :root {
+    --bg:#05080c; --panel:#0a1118; --green:#00ff5a; --cyan:#00dcff;
+    --amber:#ffaa00; --red:#ff2828; --white:#eaf0f5; --dim:#5a6e78;
+    --mono:"Fira Code","Courier New",Consolas,monospace;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--white); font-family:var(--mono); font-size:13px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;
+    padding:10px 16px; border-bottom:1px solid #16242e; background:var(--panel); }
+  header .logo { color:var(--green); letter-spacing:1px; }
+  header .logo span { color:var(--cyan); }
+  #conn { font-size:12px; }
+  #conn.on { color:var(--green); } #conn.off { color:var(--red); }
+  .wrap { max-width:1180px; margin:0 auto; padding:16px; }
+  .grid { display:grid; grid-template-columns:1fr 320px; gap:14px; }
+  @media (max-width:960px){ .grid{grid-template-columns:1fr;} }
+  .panel { background:var(--panel); border:1px solid #16242e; padding:12px; margin-bottom:14px; }
+  .title { color:var(--cyan); font-size:11px; letter-spacing:1px; margin-bottom:8px; }
+  .readout { font-size:12px; line-height:1.8; }
+  .readout b { color:var(--green); }
+  .lamp { display:inline-block; padding:3px 10px; border:1px solid var(--dim); color:var(--dim); font-size:12px; }
+  .lamp.on { color:#000; background:var(--red); border-color:var(--red); animation:blink 0.35s step-end infinite; }
+  .lamp.run { color:#000; background:var(--green); border-color:var(--green); }
+  @keyframes blink { 50%{ opacity:0.35; } }
+  .pad { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .pad button { background:#000; color:var(--cyan); border:1px solid #1d3a4a; font-family:var(--mono);
+    padding:12px; cursor:pointer; font-size:12px; }
+  .pad button:hover { background:#0a1a24; }
+  .pad button.ok { color:var(--green); border-color:#124a2c; }
+  .pad button.warn { color:var(--amber); border-color:#4a3410; }
+  .pad button.danger { color:var(--red); border-color:#4a1010; }
+  #tags { font-size:11px; line-height:1.9; }
+  #tags .t { display:inline-block; min-width:150px; margin-right:8px; }
+  #tags .v { display:inline-block; min-width:60px; }
+  #tags .on { color:var(--green); }
+  #tags .off { color:var(--dim); }
+  #tags .frc { color:var(--amber); }
+  #rungs .r { font-size:11px; padding:2px 6px; margin:2px; display:inline-block; color:var(--dim); border:1px solid #16242e; }
+  #rungs .r.on { color:#000; background:var(--green); border-color:var(--green); }
+  .log { height:130px; overflow-y:auto; font-size:11px; color:var(--dim); background:#000; padding:8px; border:1px solid #16242e; }
+  .log .cmd { color:var(--green); }
+  footer { text-align:center; color:var(--dim); font-size:11px; padding:14px; border-top:1px solid #16242e; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SCADA<span>::</span>VIRTUAL_PLC · FACTORY-01 MAINTENANCE</div>
+  <div id="conn" class="off">[BROKER] CONNECTING ...</div>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+    <div class="panel">
+      <div class="title">// PLC STATUS</div>
+      <div class="readout">
+        STATE: <b id="v-state">--</b><br>
+        SCAN TIME: <b id="v-scan">--</b> us &nbsp;&nbsp; CYCLE: <b id="v-cycle">--</b><br>
+        LINE SPEED: <b id="v-speed">--</b> px/s &nbsp;&nbsp; PRODUCTS A: <b id="v-a">--</b> &nbsp;&nbsp; PRODUCTS B: <b id="v-b">--</b><br>
+        LAST UPDATE: <b id="v-last">--</b>
+      </div>
+      <div style="margin-top:10px;">
+        <span class="lamp" id="alarm-lamp">ALARM_JAM</span>
+        <span class="lamp" id="run-lamp" style="float:right;">RUN</span>
+      </div>
+      <div class="title" style="margin-top:14px;">// LADDER RUNG STATE</div>
+      <div id="rungs"></div>
+    </div>
+
+    <div class="panel">
+      <div class="title">// GROUND COMMANDS</div>
+      <div class="pad">
+        <button class="ok" onclick="send('start')">[ START LINE ]</button>
+        <button class="warn" onclick="send('stop')">[ STOP LINE ]</button>
+        <button onclick="send('reset')">[ ACK + RESET ]</button>
+        <button class="danger" onclick="send('estop')">[ E-STOP ]</button>
+        <button class="warn" onclick="send('jam')">[ INJECT JAM ]</button>
+        <button onclick="sendForce()">[ FORCE S2 ON ]</button>
+      </div>
+      <div class="title" style="margin-top:14px;">// MQTT_LOG</div>
+      <div class="log" id="log"></div>
+    </div>
+
+    <div class="panel" style="grid-column:1/-1;">
+      <div class="title">// TAG TABLE :: I/O MAP</div>
+      <div id="tags"></div>
+    </div>
+  </div>
+</div>
+
+<footer>VIRTUAL_PLC :: IEC 61131-3 LADDER RUNTIME -> MQTT -> SCADA :: broker.hivemq.com:1883</footer>
+
+<script>
+const TOPIC_TAGS    = "plc/factory-01/tags";
+const TOPIC_STATUS  = "plc/factory-01/status";
+const TOPIC_CMD     = "plc/factory-01/cmd";
+
+const client = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
+  clientId: "scada-" + Math.random().toString(16).slice(2,10), clean: true
+});
+
+const conn = document.getElementById("conn");
+client.on("connect", () => {
+  conn.textContent = "[BROKER] ONLINE :: broker.hivemq.com"; conn.className = "on";
+  client.subscribe([TOPIC_TAGS, TOPIC_STATUS], { qos:1 });
+  log("$ connect broker.hivemq.com", "OK");
+});
+client.on("close", () => { conn.textContent = "[BROKER] OFFLINE"; conn.className = "off"; });
+client.on("message", (topic, payload) => {
+  const m = JSON.parse(payload.toString());
+  if (topic === TOPIC_STATUS) handleStatus(m);
+  else if (topic === TOPIC_TAGS) handleTags(m);
+});
+
+function send(cmd) {
+  client.publish(TOPIC_CMD, JSON.stringify({cmd}), { qos:1 });
+  log("$ pub " + TOPIC_CMD, cmd);
+}
+function sendForce() {
+  client.publish(TOPIC_CMD, JSON.stringify({cmd:"force", force:{"S2":true}}), { qos:1 });
+  log("$ pub " + TOPIC_CMD, "force S2=true");
+}
+function log(c, o) {
+  const d = document.createElement("div");
+  if (c) d.innerHTML = '<span class="cmd">' + c + "</span> " + (o||"");
+  else if (o) d.textContent = o;
+  const el = document.getElementById("log");
+  el.appendChild(d); while (el.children.length > 40) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+const tagOrder = ["START_PB","STOP_PB","RESET_PB","E_STOP","S1","S2","S3",
+  "V1_PRESENT","V_TYPE_A","V_TYPE_B","RUN","TYPE_A","TYPE_B","ALARM_JAM",
+  "T_JAM","T_JAM_DN","T_JAM_TT","CTU_A","CTU_A_DN","CTU_B","CTU_B_DN",
+  "MOTOR","PUSHER_A","PUSHER_B","LAMP_RUN","LAMP_ALARM"];
+
+let lastTags = {};
+function handleTags(m) {
+  lastTags = m.tags || {};
+  const scan = document.getElementById("v-scan");
+  scan.textContent = m.scan_us;
+  document.getElementById("v-cycle").textContent = m.cycle;
+  const state = m.running ? "RUN" : "STOP";
+  document.getElementById("v-state").textContent = state;
+  const rl = document.getElementById("run-lamp");
+  rl.classList.toggle("run", !!m.running);
+  rl.textContent = "RUN";
+  // rungs
+  const r = document.getElementById("rungs");
+  let html = "";
+  Object.entries(m.rungs || {}).forEach(([n, on]) => {
+    html += '<span class="r' + (on ? " on" : "") + '">' + n + "</span>";
+  });
+  r.innerHTML = html;
+  // tag table
+  const t = document.getElementById("tags");
+  const forced = m.forced || {};
+  let th = "";
+  tagOrder.forEach(name => {
+    const v = lastTags[name];
+    const cls = forced[name] ? "frc" : (v ? "on" : "off");
+    th += '<span class="t">' + name + '</span><span class="v ' + cls + '">' +
+          (typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : v) + "</span><br>";
+  });
+  t.innerHTML = th;
+  document.getElementById("v-last").textContent = new Date().toLocaleTimeString();
+}
+
+function handleStatus(m) {
+  document.getElementById("v-state").textContent = m.state;
+  document.getElementById("v-scan").textContent = m.scan_us;
+  document.getElementById("v-speed").textContent = m.line_speed;
+  document.getElementById("v-a").textContent = m.products_A;
+  document.getElementById("v-b").textContent = m.products_B;
+  const al = document.getElementById("alarm-lamp");
+  al.classList.toggle("on", !!m.alarm);
+  al.textContent = "ALARM_JAM";
+  if (m.alarm) log("$ alarm", "ALARM_JAM latched :: line STOPPED");
+}
+</script>
+</body>
+</html>

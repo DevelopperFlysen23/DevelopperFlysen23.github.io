@@ -1,0 +1,22 @@
+# iot-wire sample netlist
+# Format:
+#   NODE <id> <type> <pin> [<pin> ...]
+#   NET  <id> <node>.<pin> <node>.<pin> [<node>.<pin> ...]
+#   PACKET <src> <dst> <payload>
+# Lines starting with '#' are comments.
+
+NODE U1  MCU          p0 p1 p2 p3
+NODE S1  TEMP_SENSOR  p0 p1
+NODE K1  RELAY        p0 p1
+NODE D1  LED          p0
+NODE M1  MOTOR        p0 p1
+
+NET N1 U1.p0 S1.p0
+NET N2 U1.p1 K1.p0
+NET N3 U1.p2 D1.p0
+NET N4 U1.p3 M1.p0
+
+PACKET U1 S1 "READ_TEMP"
+PACKET S1 U1 "22.5C"
+PACKET U1 K1 "CLOSE"
+PACKET U1 M1 "SPIN_CW"

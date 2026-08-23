@@ -1,0 +1,1929 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>INDUSTRIAL_IT // PORTFOLIO_OS v3.0</title>
+<style>
+  /* ============ RESET & BASE ============ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+    --bg: #1a1a1a;
+    --panel: #1e2126;
+    --panel-2: #252a31;
+    --green: #00ff66;
+    --green-dim: #0a8f3c;
+    --orange: #ff5500;
+    --orange-dim: #8f3300;
+    --amber: #ffcc00;
+    --text: #c0c0c0;
+    --text-dim: #888888;
+    --grid: rgba(0,255,102,0.03);
+    --mono: "Fira Code", "Courier New", "Consolas", monospace;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 40px 40px;
+    background-attachment: fixed;
+  }
+
+  ::selection { background: var(--green); color: #000; }
+
+  /* ============ SCANLINE / CRT OVERLAY ============ */
+  .crt-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+    background:
+      repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.25) 3px, rgba(0,0,0,0.25) 4px);
+    mix-blend-mode: multiply;
+  }
+  .crt-overlay::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,0.55) 100%);
+  }
+  .crt-flicker {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+    background: rgba(0,255,102,0.02); animation: flicker 0.15s infinite;
+  }
+  @keyframes flicker { 0% { opacity: 0.10; } 50% { opacity: 0.04; } 100% { opacity: 0.12; } }
+
+  .cursor { display: inline-block; width: 9px; height: 16px; background: var(--green); vertical-align: bottom; animation: blink 1s step-end infinite; margin-left: 2px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ============ BOOT SEQUENCE ============ */
+  #boot { position: fixed; inset: 0; background: #000; z-index: 10000; padding: 40px; overflow: hidden; font-size: 13px; }
+  #boot .boot-line { white-space: pre-wrap; opacity: 0; }
+  #boot .ok { color: var(--green); }
+  #boot .warn { color: var(--amber); }
+  #boot .fail { color: var(--orange); }
+  #boot .dim { color: var(--text-dim); }
+
+  /* ============ LAYOUT ============ */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 18px 80px; }
+
+  header.topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    border: 1px solid var(--green-dim); background: var(--panel); padding: 12px 16px;
+    box-shadow: 0 0 18px rgba(0,255,102,0.08) inset;
+  }
+  .topbar .logo { color: var(--green); font-weight: bold; letter-spacing: 1px; }
+  .topbar .logo .blip { color: var(--orange); }
+  .topbar nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .topbar nav a {
+    color: var(--text-dim); text-decoration: none; border: 1px solid transparent; padding: 4px 10px;
+    font-size: 12px; transition: all 0.2s; cursor: pointer;
+  }
+  .topbar nav a:hover, .topbar nav a.active { color: var(--green); border-color: var(--green-dim); background: rgba(0,255,102,0.05); }
+  .topbar .clock { color: var(--amber); font-size: 12px; }
+
+  /* ============ SECTIONS / PAGES ============ */
+  .page { display: none; animation: fadein 0.4s ease; }
+  .page.active { display: block; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  section { margin-top: 34px; }
+  .sec-title {
+    color: var(--green); border-left: 3px solid var(--orange); padding-left: 10px; margin-bottom: 16px;
+    font-size: 15px; letter-spacing: 1px; text-transform: uppercase;
+  }
+  .sec-title .tag { color: var(--text-dim); font-size: 11px; margin-left: 8px; }
+
+  .panel {
+    background: var(--panel); border: 1px solid #1c2a1f; padding: 18px; position: relative; overflow: hidden;
+  }
+  .panel::before { content: ""; position: absolute; top: 0; left: 0; width: 14px; height: 14px; border-top: 2px solid var(--green-dim); border-left: 2px solid var(--green-dim); }
+  .panel::after { content: ""; position: absolute; bottom: 0; right: 0; width: 14px; height: 14px; border-bottom: 2px solid var(--green-dim); border-right: 2px solid var(--green-dim); }
+
+  /* ============ HERO / PROFILE ============ */
+  .hero { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
+  .hero .ident h1 { color: var(--green); font-size: 26px; text-shadow: 0 0 8px rgba(0,255,102,0.4); margin-bottom: 6px; }
+  .hero .ident .role { color: var(--orange); margin-bottom: 14px; font-size: 13px; }
+  .hero .ident p { color: var(--text); max-width: 60ch; }
+  .hero .ident .meta { margin-top: 14px; color: var(--text-dim); font-size: 12px; }
+  .hero .ident .meta span { color: var(--green); }
+
+  .photo-frame {
+    border: 1px solid var(--green-dim); background: #000; position: relative; overflow: hidden;
+    aspect-ratio: 1/1; display: flex; align-items: center; justify-content: center;
+  }
+  .photo-frame img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.2) brightness(0.9); }
+  .photo-frame .ph-label { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.7); color: var(--amber); font-size: 10px; padding: 3px 6px; border-top: 1px solid var(--green-dim); }
+  .photo-frame .ph-placeholder { color: var(--text-dim); font-size: 11px; text-align: center; padding: 10px; }
+
+  .vitals { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .vital { border: 1px solid #1c2a1f; background: var(--panel-2); padding: 10px 12px; }
+  .vital .lbl { color: var(--text-dim); font-size: 11px; display: flex; justify-content: space-between; }
+  .vital .lbl b { color: var(--amber); }
+  .vital .bar { height: 10px; background: #061006; border: 1px solid #163018; margin-top: 6px; position: relative; overflow: hidden; }
+  .vital .bar > i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(45deg, var(--green) 0 6px, var(--green-dim) 6px 12px); transition: width 1.4s cubic-bezier(.2,.8,.2,1); box-shadow: 0 0 10px rgba(0,255,102,0.5); }
+
+  /* ============ SKILLS DUAL MODULE ============ */
+  .modules { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .module h3 { color: var(--orange); font-size: 13px; border-bottom: 1px dashed #2a3a2a; padding-bottom: 6px; margin-bottom: 12px; letter-spacing: 1px; }
+  .module.hw h3 { color: var(--green); }
+  .skill { margin-bottom: 12px; }
+  .skill .row { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .skill .row .name { color: var(--text); }
+  .skill .row .val { color: var(--amber); }
+  .skill .gauge { height: 12px; background: #061006; border: 1px solid #163018; position: relative; overflow: hidden; }
+  .skill .gauge > i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, var(--orange) 0 4px, var(--orange-dim) 4px 8px); transition: width 1.6s ease; }
+  .module.hw .skill .gauge > i { background: repeating-linear-gradient(90deg, var(--green) 0 4px, var(--green-dim) 4px 8px); }
+
+  /* ============ PROJECTS ============ */
+  .proj-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .project { border: 1px solid #1c2a1f; background: var(--panel); transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
+  .project:hover { border-color: var(--orange-dim); box-shadow: 0 0 22px rgba(255,85,0,0.18); transform: translateY(-2px); }
+  .project:hover .glitch { animation: glitch 0.4s steps(2) 2; }
+  .p-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 14px; border-bottom: 1px solid #1c2a1f; cursor: pointer; background: linear-gradient(90deg, rgba(0,255,102,0.04), transparent); }
+  .p-head .pid { color: var(--orange); font-size: 11px; }
+  .p-head h3 { color: var(--green); font-size: 16px; }
+  .p-head .status { font-size: 11px; padding: 3px 8px; border: 1px solid var(--green-dim); color: var(--green); }
+  .p-head .status.rd { color: var(--amber); border-color: var(--orange-dim); }
+  .p-body { padding: 14px; display: none; }
+  .project.open .p-body { display: block; }
+  .project.open .p-head { background: linear-gradient(90deg, rgba(255,85,0,0.06), transparent); }
+
+  .ascii-bar { font-family: var(--mono); color: var(--green); letter-spacing: 1px; margin: 8px 0; font-size: 14px; white-space: pre; }
+  .ascii-bar .pct { color: var(--amber); }
+  .p-desc { color: var(--text); font-size: 13px; margin: 6px 0 12px; }
+  .p-stats { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--text-dim); margin-bottom: 12px; }
+  .p-stats b { color: var(--green); }
+
+  /* media placeholders */
+  .media-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
+  .media-slot { border: 1px dashed var(--green-dim); background: #000; position: relative; aspect-ratio: 16/9; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .media-slot img, .media-slot video { width: 100%; height: 100%; object-fit: cover; filter: grayscale(0.6) contrast(1.1); cursor: pointer; transition: filter 0.2s; }
+  .media-slot img:hover, .media-slot video:hover { filter: grayscale(0) contrast(1.1); }
+  .media-slot .ph { color: var(--text-dim); font-size: 11px; text-align: center; padding: 8px; }
+  .media-slot .tag { position: absolute; top: 0; left: 0; background: var(--orange); color: #000; font-size: 9px; padding: 1px 5px; z-index: 3; }
+  .media-slot .tag.g { background: var(--green); }
+
+  /* ============ LIGHTBOX ============ */
+  #lightbox {
+    position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.92);
+    display: none; align-items: center; justify-content: center; flex-direction: column;
+    cursor: zoom-out; padding: 24px;
+  }
+  #lightbox.show { display: flex; animation: fadein 0.25s ease; }
+  #lightbox img, #lightbox video { max-width: 92vw; max-height: 82vh; object-fit: contain; border: 1px solid var(--green-dim); box-shadow: 0 0 40px rgba(0,255,102,0.25); background:#000; }
+  #lightbox .lb-hint { color: var(--text-dim); font-size: 11px; margin-top: 12px; letter-spacing: 1px; }
+
+  .counter { color: var(--amber); font-size: 20px; }
+
+  /* ============ MOCK TERMINAL ============ */
+  .term { background: #000; border: 1px solid #163018; padding: 10px 12px; font-size: 12px; height: 150px; overflow: hidden; position: relative; }
+  .term .t-title { position: absolute; top: 0; right: 0; padding: 2px 8px; color: var(--text-dim); font-size: 10px; border-left: 1px solid #163018; border-bottom: 1px solid #163018; }
+  .term .line { white-space: pre-wrap; }
+  .term .cmd { color: var(--green); }
+  .term .out { color: var(--text-dim); }
+
+  /* ============ OTHER PROJECTS GRID ============ */
+  .mini-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap: 14px; }
+  .mini { border: 1px solid #1c2a1f; background: var(--panel-2); padding: 14px; transition: all 0.2s; position: relative; }
+  .mini:hover { border-color: var(--green-dim); box-shadow: 0 0 14px rgba(0,255,102,0.12); }
+  .mini h4 { color: var(--green); font-size: 13px; margin-bottom: 6px; }
+  .mini p { color: var(--text-dim); font-size: 11px; }
+  .mini .chip { display: inline-block; margin-top: 8px; font-size: 10px; color: var(--orange); border: 1px solid var(--orange-dim); padding: 1px 6px; }
+
+  /* ============ ROBOTICS PAGE ANIMATION ============ */
+  .robot-stage { border: 1px solid #1c2a1f; background: #000; position: relative; height: 320px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+  .robot-stage .grid-floor { position: absolute; bottom: 0; left: 0; right: 0; height: 50%; background-image: linear-gradient(rgba(0,255,102,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.15) 1px, transparent 1px); background-size: 30px 30px; transform: perspective(300px) rotateX(60deg); transform-origin: bottom; }
+  .robot { position: relative; width: 160px; height: 240px; transform-origin: bottom center; }
+
+  .r-base { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 90px; height: 24px; background: #1c2a1f; border: 1px solid var(--green-dim); border-radius: 4px; }
+  .r-base::after { content:""; position:absolute; inset:4px; border:1px solid var(--green); opacity:0.4; }
+  .r-torso { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); width: 56px; height: 70px; background: #0d140d; border: 1px solid var(--green-dim); }
+  .r-core { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 18px; height: 18px; background: var(--orange); border-radius: 50%; box-shadow: 0 0 12px var(--orange); animation: corepulse 1.4s infinite; }
+  @keyframes corepulse { 0%,100%{ opacity:0.5; transform:translate(-50%,-50%) scale(1);} 50%{ opacity:1; transform:translate(-50%,-50%) scale(1.3);} }
+  .r-head { position: absolute; bottom: 94px; left: 50%; transform: translateX(-50%); width: 44px; height: 34px; background: #0d140d; border: 1px solid var(--green-dim); }
+  .r-eye { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: 22px; height: 6px; background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink-eye 2.2s infinite; }
+  @keyframes blink-eye { 0%,92%,100%{opacity:1;} 95%{opacity:0.2;} }
+  .r-arm { position: absolute; bottom: 96px; width: 12px; height: 60px; background: #0d140d; border: 1px solid var(--green-dim); transform-origin: top center; }
+  .r-arm.l { left: 6px; animation: swingL 2.6s ease-in-out infinite; }
+  .r-arm.r { right: 6px; animation: swingR 2.6s ease-in-out infinite; }
+  @keyframes swingL { 0%,100%{ transform: rotate(18deg);} 50%{ transform: rotate(-22deg);} }
+  @keyframes swingR { 0%,100%{ transform: rotate(-18deg);} 50%{ transform: rotate(22deg);} }
+  .r-scan { position: absolute; bottom: 120px; left: 50%; width: 120px; height: 2px; background: linear-gradient(90deg, transparent, var(--green), transparent); transform: translateX(-50%); animation: scan 2s linear infinite; opacity:0.6; }
+  @keyframes scan { 0%{ bottom: 120px; opacity:0;} 20%{opacity:0.7;} 80%{opacity:0.7;} 100%{ bottom: 200px; opacity:0;} }
+  .robot-readout { position: absolute; top: 10px; left: 12px; font-size: 11px; color: var(--green); }
+  .robot-readout .warn { color: var(--amber); }
+
+  /* ============ CONTACT ============ */
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .contact-grid .panel p { margin-bottom: 8px; color: var(--text); }
+  .contact-grid .panel b { color: var(--green); }
+  .contact-grid .panel .o { color: var(--orange); }
+  button.act { background: transparent; border: 1px solid var(--green-dim); color: var(--green); font-family: var(--mono); padding: 8px 16px; cursor: pointer; transition: all 0.2s; }
+  button.act:hover { background: rgba(0,255,102,0.08); box-shadow: 0 0 12px rgba(0,255,102,0.2); }
+
+  footer { margin-top: 40px; border-top: 1px solid #1c2a1f; padding-top: 16px; color: var(--text-dim); font-size: 11px; text-align: center; }
+  footer b { color: var(--green); }
+
+  @keyframes glitch { 0% { transform: translate(0); text-shadow: -2px 0 var(--orange), 2px 0 var(--green); } 50% { transform: translate(-2px, 1px); text-shadow: 2px 0 var(--orange), -2px 0 var(--green); } 100% { transform: translate(0); text-shadow: none; } }
+  .glitch { display: inline-block; }
+
+  #toast { position: fixed; bottom: 18px; right: 18px; z-index: 9997; background: var(--panel); border: 1px solid var(--green-dim); color: var(--green); padding: 10px 14px; font-size: 12px; box-shadow: 0 0 20px rgba(0,255,102,0.2); transform: translateY(120px); transition: transform 0.4s; max-width: 320px; }
+  #toast.show { transform: translateY(0); }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: #000; }
+  ::-webkit-scrollbar-thumb { background: var(--green-dim); }
+
+  /* ============ 3D HAND STAGE ============ */
+  .hand-stage {
+    border: 1px solid #1c2a1f; background: #000; position: relative; height: 340px; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    perspective: 900px; margin: 12px 0;
+  }
+  .hand-stage .grid-floor {
+    position: absolute; bottom: 0; left: -20%; right: -20%; height: 55%;
+    background-image: linear-gradient(rgba(0,255,102,0.14) 1px, transparent 1px), linear-gradient(90deg, rgba(0,255,102,0.14) 1px, transparent 1px);
+    background-size: 34px 34px; transform: perspective(300px) rotateX(62deg); transform-origin: bottom;
+  }
+  .hand-readout { position: absolute; top: 10px; left: 12px; font-size: 11px; color: var(--green); line-height: 1.6; }
+  .hand-readout .o { color: var(--orange); }
+  .hand-title { position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--text-dim); letter-spacing: 1px; }
+
+  .hand3d {
+    position: relative; width: 180px; height: 240px; transform-style: preserve-3d;
+    transform: rotateX(14deg) rotateY(0deg);
+    animation: handFloat 5s ease-in-out infinite;
+  }
+  @keyframes handFloat {
+    0%,100% { transform: rotateX(14deg) rotateY(-16deg) translateY(0); }
+    50% { transform: rotateX(8deg) rotateY(16deg) translateY(-12px); }
+  }
+  .hand3d .palm {
+    position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%);
+    width: 92px; height: 100px; background: linear-gradient(145deg, #0d140d, #16241a);
+    border: 1px solid var(--green-dim); border-radius: 14px;
+    box-shadow: 0 0 22px rgba(0,255,102,0.18), inset 0 0 18px rgba(0,255,102,0.08);
+  }
+  .hand3d .palm::after {
+    content:""; position:absolute; inset:8px; border:1px solid var(--green); opacity:0.25; border-radius:10px;
+  }
+  .hand3d .wrist {
+    position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 64px; height: 46px; background: #0d140d; border: 1px solid var(--green-dim); border-radius: 8px;
+  }
+  .hand3d .finger {
+    position: absolute; bottom: 130px; width: 16px; height: 78px;
+    background: linear-gradient(180deg, #16241a, #0d140d);
+    border: 1px solid var(--green-dim); border-radius: 9px 9px 4px 4px;
+    transform-origin: bottom center;
+    box-shadow: 0 0 10px rgba(0,255,102,0.12);
+  }
+  .hand3d .finger .tip {
+    position: absolute; top: -3px; left: 50%; transform: translateX(-50%);
+    width: 12px; height: 12px; border-radius: 50%; background: var(--orange);
+    box-shadow: 0 0 10px var(--orange); animation: tipPulse 1.6s infinite;
+  }
+  @keyframes tipPulse { 0%,100%{ opacity:0.5; } 50%{ opacity:1; } }
+  .hand3d .finger.t { left: 38px; height: 92px; animation: flexT 3.2s ease-in-out infinite; }
+  .hand3d .finger.i { left: 58px; height: 86px; animation: flexI 3.2s ease-in-out infinite; }
+  .hand3d .finger.m { left: 82px; height: 90px; animation: flexM 3.2s ease-in-out infinite; }
+  .hand3d .finger.r { left: 104px; height: 80px; animation: flexR 3.2s ease-in-out infinite; }
+  .hand3d .finger.p {
+    left: 126px; bottom: 128px; height: 64px; width: 18px; transform: rotate(34deg);
+    transform-origin: bottom left; animation: flexP 3.2s ease-in-out infinite;
+  }
+  @keyframes flexT { 0%,100%{ transform: rotate(0deg);} 50%{ transform: rotate(-12deg) translateY(-4px);} }
+  @keyframes flexI { 0%,100%{ transform: rotate(0deg);} 50%{ transform: rotate(8deg);} }
+  @keyframes flexM { 0%,100%{ transform: rotate(0deg);} 50%{ transform: rotate(-6deg);} }
+  @keyframes flexR { 0%,100%{ transform: rotate(0deg);} 50%{ transform: rotate(10deg);} }
+  @keyframes flexP { 0%,100%{ transform: rotate(34deg);} 50%{ transform: rotate(20deg);} }
+
+  .hand-scan {
+    position: absolute; width: 200px; height: 2px; left: 50%; transform: translateX(-50%);
+    background: linear-gradient(90deg, transparent, var(--green), transparent);
+    animation: handScan 2.4s linear infinite; opacity: 0.6;
+  }
+  @keyframes handScan { 0%{ top: 20px; opacity:0; } 20%{opacity:0.7;} 80%{opacity:0.7;} 100%{ top: 300px; opacity:0; } }
+
+  .abstract-panel { background: var(--panel-2); border: 1px solid #1c2a1f; padding: 14px; margin: 12px 0; }
+  .abstract-panel .a-title { color: var(--amber); font-size: 12px; letter-spacing: 1px; margin-bottom: 8px; }
+  .abstract-panel p { color: var(--text-dim); font-size: 12px; line-height: 1.6; }
+  .abstract-panel p b { color: var(--green); }
+  .kw { display: inline-block; margin-top: 10px; font-size: 10px; color: var(--orange); border: 1px solid var(--orange-dim); padding: 2px 7px; margin-right: 6px; }
+
+  @media (max-width: 820px) {
+    .hero, .modules, .proj-grid, .media-row, .contact-grid { grid-template-columns: 1fr; }
+    .hero .ident h1 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="crt-overlay"></div>
+<div class="crt-flicker"></div>
+
+<div class="wrap" id="app">
+
+  <header class="topbar">
+    <div class="logo">[ INDUSTRIAL_IT<span class="blip">::</span>PORTFOLIO_OS ] v3.0</div>
+    <nav id="nav">
+      <a data-page="profile" class="active">/profile</a>
+      <a data-page="skills">/skills</a>
+      <a data-page="projects">/projects</a>
+      <a data-page="rnd">/rnd</a>
+      <a data-page="robotics">/robotics</a>
+      <a data-page="contact">/contact</a>
+    </nav>
+    <div class="clock" id="clock">SYS_TIME --:--:--</div>
+  </header>
+
+  <!-- ===== PROFILE PAGE ===== -->
+  <div class="page active" id="page-profile">
+    <section>
+      <div class="sec-title">// USER_PROFILE <span class="tag">[node: localhost :: rwanda-grid]</span></div>
+      <div class="hero">
+        <div class="panel ident">
+          <h1 class="glitch">INDUSTRIAL IT ENGINEER</h1>
+          <div class="role">$ specialization: IoT · EMBEDDED SYSTEMS · ROBOTICS · SOFTWARE ENGINEERING</div>
+          <p>
+            Undergraduate in <span style="color:var(--green)">Industrial Information Technologies</span>.
+            Building the bridge between low-level hardware and intelligent software — from C-firmware flashed to
+            microcontrollers, to Python pipelines running computer-vision at the edge. Currently deploying
+            assistive wearable tech for the Rwandan Sign Language community.
+          </p>
+          <div class="meta">
+            <div>&gt; LOCATION: <span>Kigali, RW</span></div>
+            <div>&gt; STATUS: <span>AVAILABLE_FOR_INTERNSHIP</span></div>
+            <div>&gt; UPTIME: <span id="uptime">00d 00h 00m</span></div>
+            <div>&gt; DEGREE: <span>B.Sc Industrial IT (in progress)</span></div>
+          </div>
+          <div class="vitals">
+            <div class="vital"><div class="lbl">SYSTEM_LOAD <b id="load">0%</b></div><div class="bar"><i data-fill="78"></i></div></div>
+            <div class="vital"><div class="lbl">IOT_NODES_ONLINE <b id="nodes">0</b></div><div class="bar"><i data-fill="64"></i></div></div>
+            <div class="vital"><div class="lbl">BUILD_SUCCESS_RATE <b id="build">0%</b></div><div class="bar"><i data-fill="92"></i></div></div>
+            <div class="vital"><div class="lbl">ROBOTICS_LINK <b id="link">0%</b></div><div class="bar"><i data-fill="81"></i></div></div>
+          </div>
+        </div>
+         <div class="photo-frame">
+           <img src="mypic.jpg" alt="OPERATOR" />
+           <div class="ph-placeholder" style="display:none;">[ PHOTO_SLOT ]<br>drop your image here<br><span style="color:var(--green)">img src=&quot;your-photo.jpg&quot;</span></div>
+           <div class="ph-label">OPERATOR_ID :: INDUSTRIAL_IT</div>
+         </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== SKILLS PAGE ===== -->
+  <div class="page" id="page-skills">
+    <section>
+      <div class="sec-title">// TECH_STACK <span class="tag">[2 modules detected]</span></div>
+      <div class="modules">
+        <div class="panel module hw">
+          <h3>&gt; HARDWARE / FIRMWARE CORE</h3>
+          <div class="skill"><div class="row"><span class="name">C (Embedded)</span><span class="val">95%</span></div><div class="gauge"><i data-fill="95"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">C++ (Robotics)</span><span class="val">88%</span></div><div class="gauge"><i data-fill="88"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">Embedded Systems (STM32/ESP)</span><span class="val">82%</span></div><div class="gauge"><i data-fill="82"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">Robotics / Actuators</span><span class="val">79%</span></div><div class="gauge"><i data-fill="79"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">RTOS / Bare-metal</span><span class="val">74%</span></div><div class="gauge"><i data-fill="74"></i></div></div>
+        </div>
+        <div class="panel module sw">
+          <h3>&gt; SOFTWARE ENGINEERING &amp; AI</h3>
+          <div class="skill"><div class="row"><span class="name">Python (CV / Scripting)</span><span class="val">93%</span></div><div class="gauge"><i data-fill="93"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">Computer Vision (OpenCV)</span><span class="val">86%</span></div><div class="gauge"><i data-fill="86"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">OOP / Design Patterns</span><span class="val">90%</span></div><div class="gauge"><i data-fill="90"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">Data Structures &amp; Algorithms</span><span class="val">87%</span></div><div class="gauge"><i data-fill="87"></i></div></div>
+          <div class="skill"><div class="row"><span class="name">Git / API Development</span><span class="val">84%</span></div><div class="gauge"><i data-fill="84"></i></div></div>
+        </div>
+      </div>
+      <section>
+        <div class="sec-title">// SOFTWARE_ENG_PRACTICES <span class="tag">[methodology]</span></div>
+        <div class="panel">
+          <div class="p-desc">
+            &gt; <b style="color:var(--green)">OOP</b> — encapsulated device drivers &amp; state machines<br>
+            &gt; <b style="color:var(--green)">Design Patterns</b> — Observer (sensor events), Factory (model loaders), State (robot modes)<br>
+            &gt; <b style="color:var(--green)">Version Control</b> — Git branching, PR reviews, CI pipelines<br>
+            &gt; <b style="color:var(--green)">API Development</b> — RESTful + MQTT bridges between edge &amp; cloud
+          </div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <!-- ===== PROJECTS PAGE ===== -->
+  <div class="page" id="page-projects">
+    <section>
+      <div class="sec-title">// MAJOR_PROJECTS <span class="tag">[active deployments]</span></div>
+      <div class="proj-grid">
+
+        <!-- DEEP LEARNING SMART GLOVES -->
+        <div class="project open" data-proj="gloves">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_01]</span><h3 class="glitch">Deep Learning based Real-Time Translation Model using IoT Smart Gloves for Rwandan Sign Language to Kinyarwanda Speech Conversion</h3></div>
+            <span class="status">SYSTEM_STATUS: STABLE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Final-Year Bachelor Project &mdash; <b style="color:var(--green)">Industrial Information Technology (Computer Science)</b>.<br><br>
+              A low-cost, decentralized, and highly portable <b style="color:var(--green)">IoT smart glove</b> powered by a
+              <b style="color:var(--orange)">Deep Learning</b> architecture that translates <b style="color:var(--green)">Rwandan Sign Language (RSL)</b>
+              into synthesized <b style="color:var(--orange)">Kinyarwanda speech</b> in real time. A wearable prototype interfaced with an
+              ESP32 microcontroller fuses five finger flex sensors and an MPU6050 IMU, digitized through a 12-bit ADC, then interpreted
+              by a dual-layer <b style="color:var(--green)">GRU</b> network trained on a localized RSL dataset. Field-tested with the
+              Rwanda National Union of the Deaf (RNUD) with a 90.6% user acceptance rating.
+            </div>
+
+            <!-- 3D HAND DESIGN -->
+            <div class="hand-stage">
+              <div class="grid-floor"></div>
+              <div class="hand-readout">
+                UNIT: <span class="o">GLOVE-ESP32</span><br>
+                SENSORS: flex[5] + IMU[1]<br>
+                MODEL: <span class="o">GRU-dual</span> :: 80% thr<br>
+                OUTPUT: KINYARWANDA_TTS
+              </div>
+              <div class="hand-scan"></div>
+              <div class="hand3d">
+                <div class="wrist"></div>
+                <div class="palm"></div>
+                <div class="finger t"><span class="tip"></span></div>
+                <div class="finger i"><span class="tip"></span></div>
+                <div class="finger m"><span class="tip"></span></div>
+                <div class="finger r"><span class="tip"></span></div>
+                <div class="finger p"><span class="tip"></span></div>
+              </div>
+              <div class="hand-title">// RSL_GESTURE_TRACKING :: live 3D hand mesh</div>
+            </div>
+
+            <div class="ascii-bar" id="bar-gloves">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.3-final</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="214">0</b></div>
+              <div>ACCEPTANCE: <b>90.6%</b></div>
+            </div>
+
+            <div class="abstract-panel">
+              <div class="a-title">&gt; ABSTRACT</div>
+              <p>
+                Access to communication is a fundamental human right, yet hard of hearing and non-verbal individuals in Rwanda
+                experience severe marginalization in accessing essential public services due to a critical shortage of professional
+                sign language interpreters. Existing technological alternatives, such as camera-based systems or foreign mobile
+                applications, demand high computational power, depend on stable internet infrastructure, and lack cultural and
+                linguistic localization for the Rwandan context. This study addresses these limitations by developing a low-cost,
+                decentralized, and highly portable <b>Internet of Things (IoT) smart glove</b> powered by a Deep Learning architecture
+                to translate Rwandan Sign Language (RSL) into synthesized Kinyarwanda speech in real time. Following an Agile methodology
+                approach, a wearable prototype was developed and interfaced with an ESP32 microcontroller. The hardware configuration
+                utilizes a sensor fusion array consisting of five finger flex sensors to capture digit curvature shapes and an MPU6050
+                Inertial Measurement Unit (IMU) to map 3-axis acceleration and angular velocity hand movements, digitizing signals
+                through the ESP32's 12-bit Analog-to-Digital Converter (ADC) to ensure precise spatial pattern tracking.<br><br>
+                To interpret these temporal continuous signing streams, a dual-layer Gated Recurrent Unit (GRU) deep learning network
+                was built and trained using TensorFlow/Keras on a localized RSL dataset validated against the official National Council
+                of Persons with Disabilities (NCPD) RSL Dictionary. Empirical validation and field testing conducted with members at
+                the Rwanda National Union of the Deaf (RNUD) headquarters demonstrated exceptional system performance, requiring an
+                operational confidence threshold above 80% to automatically trigger Kinyarwanda speech audio output files. Quantitative
+                survey results revealed a 90.6% technology acceptance and trust rating among users and policy experts, confirming that
+                the device significantly enhances communication autonomy and service delivery transparency. Future work will focus on
+                Edge AI integration via TinyML to compile the GRU model layers to run locally on the ESP32 chip for complete laptop
+                independence, alongside mounting micro-tactile haptic feedback motors for user confirmation.
+                <span class="kw">Rwandan Sign Language</span><span class="kw">IoT Smart Glove</span><span class="kw">Deep Learning</span><span class="kw">GRU</span>
+              </p>
+            </div>
+
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="gloves-iot.jpg" alt="gloves iot" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>gloves iot.jpg</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <video src="smart-gloves.mp4" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>Smart gloves.mp4</div>
+                <span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="term" id="term-gloves"><div class="t-title">tail -f /var/log/gloves</div></div>
+          </div>
+        </div>
+
+        <!-- WEBCAM SIGN LANGUAGE -->
+        <div class="project open" data-proj="webcam">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_02]</span><h3 class="glitch">Computer-Vision Based Rwandan Sign Language Recognition with Real-Time Kinyarwanda Speech Synthesis</h3></div>
+            <span class="status">SYSTEM_STATUS: COMPLETED</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A computer-vision predecessor to the smart-glove system, built as a software-only sign-language translation pipeline.
+              A <b style="color:var(--green)">Python</b> application captures a live video stream from a standard <b style="color:var(--orange)">webcam</b>
+              and performs real-time hand-gesture recognition using the <b style="color:var(--green)">OpenCV</b> computer-vision library and the
+              <b style="color:var(--orange)">MediaPipe Hands</b> framework for 21-point hand-landmark estimation. Recognized gestures mapped to the
+              <b style="color:var(--green)">Rwandan Sign Language (RSL)</b> vocabulary are then decoded and converted into
+              <b style="color:var(--orange)">Kinyarwanda speech</b> through a <b style="color:var(--green)">Text-to-Speech (TTS)</b> engine
+              (<b style="color:var(--orange)">gTTS</b>). The system delivers an accessible, hardware-free translation pipeline driven entirely by
+              <b style="color:var(--green)">Python</b>, <b style="color:var(--orange)">OpenCV</b>, <b style="color:var(--green)">MediaPipe</b> and
+              <b style="color:var(--orange)">TTS</b> technologies &mdash; establishing the algorithmic groundwork later ported to the embedded GRU glove.
+            </div>
+            <div class="ascii-bar" id="bar-webcam">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="137">0</b></div>
+              <div>STACK: <b>PYTHON · OpenCV · TTS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="web-soft.jpg" alt="web soft" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>web soft.jpg</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <img src="web-software.jpg" alt="web software" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>web software.jpg</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1 / -1; aspect-ratio: 16/9;">
+                <video src="webcam-smart-gloves.mp4" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>webcam smart gloves.mp4</div>
+                <span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="term" id="term-webcam"><div class="t-title">tail -f /var/log/webcam</div></div>
+          </div>
+        </div>
+
+        <!-- SMART ASSET IOT TRACKER -->
+        <div class="project open" data-proj="iot-tracker">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_03]</span><h3 class="glitch">Smart Asset IoT Tracker — Real-Time Asset Tracking &amp; Security Platform</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A complete IoT platform that keeps an eye on valuable equipment &mdash; <b style="color:var(--green)">school materials</b>,
+              <b style="color:var(--orange)">industrial machinery</b>, and other physical assets &mdash; in real time. Each asset is fitted
+              with a small, low-cost tracking module (<b style="color:var(--green)">ESP32</b>) that reads <b style="color:var(--orange)">RFID
+              security badges</b> and senses when it is being handled or moved. Everything is supervised from a professional
+              <b style="color:var(--green)">web dashboard</b> styled like an industrial control room.<br><br>
+              &gt; <b style="color:var(--green)">Live monitoring</b> — asset movements streamed to the browser in real time with animated
+              charts (Chart.js).<br>
+              &gt; <b style="color:var(--orange)">RFID authorization</b> — only approved people with a valid badge can move an asset.<br>
+              &gt; <b style="color:var(--green)">Instant alerts</b> — an unauthorized move triggers an on-screen alarm <i>and</i> a physical
+              buzzer on the device.<br>
+              &gt; <b style="color:var(--orange)">Industrial dashboard</b> — dedicated modules for Inventory Control, Personnel Management,
+              and Security Auditing.<br>
+              &gt; <b style="color:var(--green)">Event-driven design</b> — hardware and the dashboard stay in sync instantly over the
+              lightweight <b style="color:var(--orange)">MQTT</b> protocol (no page reloads).
+            </div>
+            <div class="ascii-bar" id="bar-iot-tracker">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="168">0</b></div>
+              <div>STACK: <b>ESP32 · MQTT · FLASK</b></div>
+            </div>
+            <div class="media-row" style="grid-template-columns: 1fr;">
+              <div class="media-slot" style="aspect-ratio: 16/9;">
+                <img src="dashboard smart iot.png" alt="smart asset iot tracker dashboard" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>dashboard smart iot.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p>
+                <b>Hardware:</b> ESP32 microcontroller, RC522 RFID reader, SW-420 vibration sensor, active buzzer.<br>
+                <b>Backend:</b> Python Flask + Flask-SocketIO for real-time communication.<br>
+                <b>Database:</b> SQLite (relational) storing users, badges, and asset events.<br>
+                <b>Protocol:</b> MQTT over HiveMQ broker for event-driven messaging.<br>
+                <b>Frontend:</b> Bootstrap 5, FontAwesome icons, Chart.js real-time graphs.
+              </p>
+            </div>
+            <div class="term" id="term-iot-tracker"><div class="t-title">tail -f /var/log/iot-tracker</div></div>
+          </div>
+        </div>
+
+        <!-- OMNIOT ANALYTICS -->
+        <div class="project open" data-proj="omniot">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_04]</span><h3 class="glitch">OmniIoT Analytics — Advanced ThingSpeak IoT Data Visualization with MATLAB</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A <b style="color:var(--green)">MATLAB</b> application for exploring and analyzing <b style="color:var(--orange)">IoT sensor data</b>
+              from the cloud, made for professionals who need clean, understandable insights from many sensors at once. It connects directly to
+              <b style="color:var(--green)">ThingSpeak</b> channels and presents everything in a modern, modular dashboard with a dark
+              "Midnight" theme designed for long monitoring sessions.<br><br>
+              &gt; <b style="color:var(--green)">Two analysis modes</b> — compare live data against past periods to spot trends and anomalies
+              (<i>Time Compare</i>), or compare several sensors/channels side-by-side (<i>Channel Compare</i>).<br>
+              &gt; <b style="color:var(--orange)">Smart data retiming</b> — messy, irregular IoT streams are automatically resampled into clean,
+              fixed intervals (minutely, hourly, or daily) for reliable analysis.<br>
+              &gt; <b style="color:var(--green)">Statistics &amp; export</b> — built-in summary statistics with one-click export of results
+              straight into the MATLAB workspace.<br>
+              &gt; <b style="color:var(--orange)">Clean modular code</b> — the interface and the data logic are fully separated
+              (<i>ThingSpeakClient</i> class) so the tool is easy to maintain and extend.
+            </div>
+            <div class="ascii-bar" id="bar-omniot">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="121">0</b></div>
+              <div>STACK: <b>MATLAB · THINGSPEAK · IOT</b></div>
+            </div>
+            <div class="media-row" style="grid-template-columns: 1fr;">
+              <div class="media-slot" style="aspect-ratio: 16/9;">
+                <img src="OmniIoT_Dashboard.png" alt="OmniIoT Analytics dashboard" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>OmniIoT_Dashboard.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; PROJECT STRUCTURE</div>
+              <p>
+                <b>toolbox/</b> — core MATLAB classes &amp; functions: <i>OmniIoTAnalyst.m</i> (main app), <i>ThingSpeakClient.m</i>
+                (API connector), <i>DataAnalytics.m</i> (data processing helpers).<br>
+                <b>resources/</b> — visual assets, icons, and theme definitions (Midnight UI).<br>
+                <b>doc/</b> — interactive MATLAB Live Scripts tutorials.<br><br>
+                Requires <b>MATLAB R2021a+</b> and the <b>ThingSpeak Support Toolbox</b>.
+              </p>
+            </div>
+            <div class="term" id="term-omniot"><div class="t-title">tail -f /var/log/omniot</div></div>
+          </div>
+        </div>
+
+        <!-- EDUNODE-RFID -->
+        <div class="project open" data-proj="edunode">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_05]</span><h3 class="glitch">EduNode-RFID — An Interactive IoT Learning Kiosk for Students</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              An innovative <b style="color:var(--green)">IoT education kiosk</b> that turns a simple student ID card into a doorway to
+              interactive learning. By scanning their <b style="color:var(--orange)">RFID card</b>, students unlock lessons, take quizzes,
+              and track their own progress on a small <b style="color:var(--green)">OLED screen</b> &mdash; no keyboard or mouse needed.<br><br>
+              &gt; <b style="color:var(--green)">Instant RFID login</b> — each student is recognized the moment they scan their card.<br>
+              &gt; <b style="color:var(--orange)">Smart two-scan quiz</b> — the first scan reveals the question, the second scan shows the
+              answer and automatically saves progress.<br>
+              &gt; <b style="color:var(--green)">Live web dashboard</b> — teachers monitor every scan in real time, manage exercises, and
+              register new students from a browser.<br>
+              &gt; <b style="color:var(--orange)">Built for Raspberry Pi</b> — optimized for the Pi 4 with an MFRC522 RFID reader and a
+              small SSD1306 OLED display.<br>
+              &gt; <b style="color:var(--green)">Node-RED automation</b> — optional visual flow editor for advanced automation and logic
+              without writing code.
+            </div>
+            <div class="ascii-bar" id="bar-edunode">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="144">0</b></div>
+              <div>STACK: <b>RASPBERRY PI · RFID · FLASK</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="exercise_management.png" alt="exercise management dashboard" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>exercise_management.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <img src="edu.png" alt="EduNode RFID kiosk" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>edu.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p>
+                <b>Languages:</b> Python 3, JavaScript (Socket.IO client), HTML5/CSS3.<br>
+                <b>Backend:</b> Flask + Flask-SocketIO for live activity logging.<br>
+                <b>Database:</b> SQLite 3 (<i>uburezi.db</i>) for persistent student and exercise storage.<br>
+                <b>Hardware:</b> Raspberry Pi 4, MFRC522 RFID reader (SPI), SSD1306 OLED display (I2C), 13.56MHz MIFARE cards.<br>
+                <b>Automation:</b> Node-RED flow configuration for workflow orchestration.<br><br>
+                <b>Structure:</b> <i>src/main.py</i> (Pi client), <i>src/server.py</i> (Flask server + dashboard),
+                <i>src/setup_database.py</i> (DB init), <i>database/</i> (SQLite file), <i>node-red/</i> (flows).
+              </p>
+            </div>
+            <div class="term" id="term-edunode"><div class="t-title">tail -f /var/log/edunode</div></div>
+          </div>
+        </div>
+
+        <!-- VISIONTTS -->
+        <div class="project open" data-proj="visiontts">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_06]</span><h3 class="glitch">VisionTTS — AI-Powered Vision Assistant for Visually Impaired Users</h3></div>
+            <span class="status">SYSTEM_STATUS: BETA</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A <b style="color:var(--green)">mobile app</b> (with a companion <b style="color:var(--orange)">smart glass</b>) that helps
+              people with visual disabilities "see" the world through their ears. It describes what is in front of the user in spoken
+              <b style="color:var(--green)">Kinyarwanda</b> &mdash; no screens needed.<br><br>
+              &gt; <b style="color:var(--green)">Scene describing</b> — describe indoor and outdoor environments through audio feedback in
+              Kinyarwanda, helping users understand their surroundings and navigate safely.<br>
+              &gt; <b style="color:var(--orange)">Text reading</b> — read printed documents and books aloud in Kinyarwanda audio.<br>
+              &gt; <b style="color:var(--green)">How it works</b> — the camera captures the scene → an AI model
+              (<i>qwen3-vl</i>) understands what is happening → a translation model converts the description into Kinyarwanda →
+              a speech model reads it aloud through the phone speaker.<br>
+              &gt; <b style="color:var(--orange)">Built for accessibility</b> — fully voice-driven, from capture to answer, in the user's
+              own language.
+            </div>
+            <div class="ascii-bar" id="bar-visiontts">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="85">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="98">0</b></div>
+              <div>STACK: <b>AI · TTS · KINYARWANDA</b></div>
+            </div>
+            <div class="media-row" style="grid-template-columns: 1fr;">
+              <div class="media-slot" style="aspect-ratio: 16/9;">
+                <img src="VisionTTS.png" alt="VisionTTS app and smart glass" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>VisionTTS.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; PIPELINE</div>
+              <p>
+                <b>1. Capture</b> — the camera takes a picture of a sign, a book, or the environment ahead.<br>
+                <b>2. Understand</b> — the AI model (<i>qwen3-vl:2b-instruct-q4_K_M</i>) analyzes the image and understands the scene.<br>
+                <b>3. Translate</b> — the description (understood in English) is automatically translated into Kinyarwanda via a
+                fine-tuned NLLB model (<i>Quantized_Nllb_Finetuned_Health_En_Kin_8bit_v2</i>).<br>
+                <b>4. Speak</b> — a Kinyarwanda TTS voice (<i>KinyarwandaTTS_female_voice</i>) reads the description aloud.<br><br>
+                <b>Status:</b> software design and development phase complete &mdash; next step is building the glass hardware and
+                connecting it to the software.
+              </p>
+            </div>
+            <div class="term" id="term-visiontts"><div class="t-title">tail -f /var/log/visiontts</div></div>
+          </div>
+        </div>
+
+        <!-- IOT AUTONOMOUS ROBOT MAZE -->
+        <div class="project open" data-proj="robot-maze">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_07]</span><h3 class="glitch">IoT Autonomous Mobile Robot — AI Maze Navigation, Cloud Telemetry &amp; Remote Control</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A fully <b style="color:var(--green)">software-based IoT robotics platform</b>: an <b style="color:var(--orange)">autonomous
+              mobile robot</b> navigates a procedurally-generated 2D maze, streams live telemetry to the cloud over
+              <b style="color:var(--green)">MQTT</b>, and is remotely commanded from a real-time <b style="color:var(--orange)">web dashboard</b> --
+              zero physical hardware required.<br><br>
+              &gt; <b style="color:var(--green)">AI navigation</b> — BFS trajectory planning over the maze cell-grid; the robot steers
+              cell-to-cell while 3 virtual distance sensors (front/left/right) watch for obstacles.<br>
+              &gt; <b style="color:var(--orange)">Cloud IoT</b> — position, heading, sensor readings &amp; battery published at 10&nbsp;Hz to a
+              free public broker (<i>broker.hivemq.com</i>).<br>
+              &gt; <b style="color:var(--green)">Remote control</b> — the dashboard pushes <i>start / stop / directional</i> commands back over
+              MQTT; the robot switches between AUTO and MANUAL modes.<br>
+              &gt; <b style="color:var(--orange)">Live web dashboard</b> — maze rendered from the MQTT map message, real-time path trail,
+              sensor gauges and an on-screen joystick.
+            </div>
+            <div class="ascii-bar" id="bar-robot-maze">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="156">0</b></div>
+              <div>STACK: <b>PYTHON · PYGAME · MQTT</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="iot-robot-maze/dashboard/preview.png" alt="IoT autonomous robot maze simulation" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>robot maze preview.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <video src="iot-robot-maze/dashboard/simulation.mp4" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>simulation.mp4</div>
+                <span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; SYSTEM ARCHITECTURE</div>
+              <p>
+                <b>Simulation:</b> <i>main.py</i> runs a pygame scene where a differential-drive robot follows a BFS-planned
+                trajectory through a recursive-backtracker maze (<i>maze.py</i>), with ray-cast obstacle sensors (<i>robot.py</i>).<br>
+                <b>IoT bridge:</b> <i>mqtt_client.py</i> publishes telemetry (<i>robot/maze-01/telemetry</i>) and the map
+                (<i>robot/maze-01/map</i>), and subscribes to the command topic (<i>robot/maze-01/cmd</i>).<br>
+                <b>Dashboard:</b> <i>dashboard/index.html</i> connects over WebSocket (MQTT.js), renders the live maze + path trail
+                on a canvas and sends joystick commands back to the robot.<br><br>
+                <b>Run:</b> <i>pip install -r requirements.txt</i> then <i>python main.py</i> and open the dashboard — both talk to the
+                public broker instantly.
+              </p>
+            </div>
+            <div class="term" id="term-robot-maze"><div class="t-title">tail -f /var/log/robot-maze</div></div>
+          </div>
+        </div>
+
+        <!-- GLASS COCKPIT EFIS -->
+        <div class="project open" data-proj="avionics-cockpit">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_08]</span><h3 class="glitch">Avionics Glass Cockpit (EFIS) — Connected Primary Flight Display &amp; Kalman Air-Data Computer</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A fully <b style="color:var(--green)">software-based avionics display system</b>: an <b style="color:var(--orange)">aviation-grade
+              Glass Cockpit / Primary Flight Display (PFD)</b> flying a virtual 6-DOF jet, streaming filtered telemetry to the
+              cloud over <b style="color:var(--green)">MQTT</b> and driven by a real <b style="color:var(--orange)">Kalman filter air-data computer</b>
+              -- zero hardware required.<br><br>
+              &gt; <b style="color:var(--green)">PFD instruments</b> — 3D artificial horizon (roll + pitch), pitch ladder, bank scale,
+              airspeed tape with colour arcs, altitude tape, vertical-speed &amp; heading tapes, flashing <i>STALL</i> alert.<br>
+              &gt; <b style="color:var(--orange)">Signal processing</b> — raw IMU / air-data measurements are polluted with noise, bias
+              &amp; glitches, then cleaned by a Kalman filter (up to <b>~90% jitter reduction</b>); the PFD shows the live metric.<br>
+              &gt; <b style="color:var(--green)">IoT health monitoring</b> — raw + filtered telemetry streamed at 10&nbsp;Hz to a public
+              broker; a ground-station dashboard plots raw-vs-filtered charts and pushes remote commands (stall / reset / mode).<br>
+              &gt; <b style="color:var(--orange)">Exterior 3D camera</b> — a software chase-cam renderer follows the jet over a perspective
+              ground grid, oriented by live attitude.
+            </div>
+            <div class="ascii-bar" id="bar-avionics-cockpit">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="214">0</b></div>
+              <div>STACK: <b>PYTHON · PYGAME · MQTT</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="avionics-cockpit/dashboard/preview.png" alt="IoT glass cockpit EFIS primary flight display" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>glass cockpit preview.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <video src="avionics-cockpit/dashboard/simulation.mp4" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>simulation.mp4</div>
+                <span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; SYSTEM ARCHITECTURE</div>
+              <p>
+                <b>Flight dynamics:</b> <i>aircraft.py</i> runs a synthetic 6-DOF jet (lift, drag, thrust, banks, stall &amp; recovery);
+                optional <i>udp_source.py</i> ingests live data from X-Plane / FlightGear.<br>
+                <b>Air-data computer:</b> <i>kalman.py</i> + <i>flight_computer.py</i> fuse noisy sensors (<i>sensors.py</i>) into a clean
+                state feeding the PFD (<i>pfd.py</i>) and 3D camera (<i>view3d.py</i>).<br>
+                <b>IoT bridge:</b> <i>mqtt_gateway.py</i> publishes telemetry (<i>aerodata/aircraft/AC-001/telemetry</i>) and subscribes to
+                the command topic (<i>.../cmd</i>).<br>
+                <b>Dashboard:</b> <i>dashboard/index.html</i> connects over WebSocket (MQTT.js), renders a mini attitude indicator, live
+                raw-vs-Kalman charts and sends stall / reset commands to the aircraft.<br><br>
+                <b>Run:</b> <i>pip install -r requirements.txt</i> then <i>python main.py</i> and open the dashboard — both talk to the
+                public broker instantly.
+              </p>
+            </div>
+            <div class="term" id="term-avionics-cockpit"><div class="t-title">tail -f /var/log/avionics-cockpit</div></div>
+          </div>
+        </div>
+
+        <!-- PLC PROGRAMMING -->
+        <div class="project open" data-proj="plcprogramming">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_09]</span><h3 class="glitch">PLC Programming — IEC 61131-3 Ladder Logic Runtime, Virtual Factory &amp; MQTT SCADA</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A fully <b style="color:var(--green)">software-based Programmable Logic Controller</b>: a real <b style="color:var(--orange)">ladder-logic
+              runtime</b> executing an industrial bottling-line program, wired to an animated <b style="color:var(--green)">factory-floor
+              simulator</b> and a web <b style="color:var(--orange)">SCADA</b> over MQTT -- zero hardware required.<br><br>
+              &gt; <b style="color:var(--green)">IEC 61131-3 instructions</b> — XIC / XIO contacts, OTE / OTL / OTU coils, parallel
+              branches, <b>TON</b> timers, <b>CTU</b> counters; executed in a true 100&nbsp;Hz scan cycle with live scan-time
+              &amp; cycle-count diagnostics.<br>
+              &gt; <b style="color:var(--orange)">Real program logic</b> — seal-in start/stop with E-STOP, vision classification latches,
+              two pneumatic diverters sorting products into chutes, production counters and a <b>jam watchdog</b> that
+              stops the line when a box parks on a sensor.<br>
+              &gt; <b style="color:var(--green)">Factory-floor simulator</b> — a conveyor belt moves boxes that are classified by a vision
+              gate and sorted by animated cylinders; sensors, pushers and chutes all respond to the PLC outputs.<br>
+              &gt; <b style="color:var(--orange)">MQTT SCADA</b> — the full tag table + rung states streamed at 10&nbsp;Hz; the web HMI
+              starts/stops the line, acknowledges alarms, injects jams and forces inputs (highlighted amber).
+            </div>
+            <div class="ascii-bar" id="bar-plcprogramming">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="240">0</b></div>
+              <div>STACK: <b>PYTHON · PYGAME · MQTT</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="plcprogramming/dashboard/preview.png" alt="PLC programming ladder logic HMI virtual factory" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>plc hmi preview.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <video src="plcprogramming/dashboard/simulation.mp4" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>simulation.mp4</div>
+                <span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; SYSTEM ARCHITECTURE</div>
+              <p>
+                <b>PLC runtime:</b> <i>ladder.py</i> is an IEC 61131-3-inspired engine — rungs are parallel paths of contacts
+                ending in coils, timers or counters, executed scan after scan at 100 Hz.<br>
+                <b>Application:</b> <i>program.py</i> is the actual bottling-line program (start/stop seal-in, classification,
+                diverters, counters, jam watchdog); <i>tags.py</i> maps the I/O table with forcing.<br>
+                <b>Process:</b> <i>process.py</i> simulates the conveyor, sensors, vision gate and pneumatic pushers, reading
+                PLC outputs and feeding PLC inputs.<br>
+                <b>HMI:</b> <i>hmi.py</i> (pygame) draws the live ladder diagram colored by scan state + the factory floor;
+                <i>mqtt_gateway.py</i> publishes <i>plc/factory-01/tags</i> &amp; <i>/status</i> and subscribes <i>/cmd</i>.<br>
+                <b>Dashboard:</b> <i>dashboard/index.html</i> (MQTT.js) shows rung state, the tag table, counters and pushbuttons.<br><br>
+                <b>Run:</b> <i>pip install -r requirements.txt</i> then <i>python main.py</i> and open the dashboard — both talk to
+                the public broker instantly.
+              </p>
+            </div>
+            <div class="term" id="term-plcprogramming"><div class="t-title">tail -f /var/log/plcprogramming</div></div>
+          </div>
+        </div>
+
+        <!-- ANIME STREAMING PLATFORM -->
+        <div class="project open" data-proj="anistream">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_10]</span><h3 class="glitch">ANIME//STREAM — A Full-Featured Anime Streaming Web Platform</h3></div>
+            <span class="status">SYSTEM_STATUS: DEPLOYED</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              The problem was to build a streaming-style front end for a niche catalog without relying on a backend or third-party
+              APIs to feed it.<br><br>
+              The result is a single-page application written in vanilla JavaScript with a hash router. The catalog is a static
+              dataset of 12 titles, and every cover is generated as inline SVG at runtime, so the site works fully offline with no
+              image hosting. Watch progress and the personal list are kept in localStorage and resumed on the next visit.<br><br>
+              It loads instantly and runs from any static host or directly from the file system. A live build is hosted at
+              <a href="https://DevelopperFlysen23.github.io/anime-stream/" target="_blank" style="color:var(--cyan)">industrial-it.github.io/portfolio/anime-stream</a>.
+            </div>
+            <div class="ascii-bar" id="bar-anistream">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CSS · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="https://DevelopperFlysen23.github.io/anime-stream/screens/home.png" alt="anime stream home" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>home.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <img src="https://DevelopperFlysen23.github.io/anime-stream/screens/browse.png" alt="anime stream browse" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>browse.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot">
+                <img src="https://DevelopperFlysen23.github.io/anime-stream/screens/detail.png" alt="anime stream detail" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>detail.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+              <div class="media-slot">
+                <img src="https://DevelopperFlysen23.github.io/anime-stream/screens/watch.png" alt="anime stream watch" onclick="openLightbox(this)" />
+                <div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>watch.png</div>
+                <span class="tag g">IMG</span>
+              </div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/anime-stream/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; SYSTEM ARCHITECTURE</div>
+              <p>
+                <b>Front-end:</b> pure <i>HTML5 + CSS3 + ES6 JavaScript</i> — no framework, no bundler, no dependencies.<br>
+                <b>Routing:</b> hash-based SPA router (<i>#/home</i>, <i>#/browse</i>, <i>#/anime/:id</i>, <i>#/watch/:id/:ep</i>).<br>
+                <b>Data:</b> a self-contained fictional catalog of 12 titles; poster artwork is generated as inline
+                <i>SVG</i> at runtime (fully offline, no external image hosting).<br>
+                <b>State:</b> <i>My List</i> and watch-progress persist in the browser via <i>localStorage</i>.<br>
+                <b>UI:</b> neon dark theme, horizontal scroll rows, cards with status badges &amp; ratings, responsive grid.<br>
+                <b>Deploy:</b> static files → <i>GitHub Pages</i> at <i>/anime-stream/</i>; also runs from any static host or
+                <i>file://</i> directly.
+              </p>
+            </div>
+            <div class="term" id="term-anistream"><div class="t-title">tail -f /var/log/anistream</div></div>
+          </div>
+        </div>
+
+        <!-- DEV TOOLKIT -->
+        <div class="project open" data-proj="devtoolkit">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_11]</span><h3 class="glitch">DEV//TOOLKIT — 11 Client-Side Developer Utilities</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Developers often paste tokens or private text into unknown web tools just to format JSON or hash a string. The aim
+              here was to keep those operations on the user's own machine.<br><br>
+              The app is one client-side page with a hash router. Hashing uses the browser's Web Crypto SubtleCrypto interface, and
+              each utility - formatter, codec, regex tester, color and timestamp converters, UUID, Markdown - runs synchronously in
+              the tab. Search filters the grid and shows a clear empty state rather than a blank view. No request leaves the browser.<br><br>
+              Eleven utilities sit in a single page with instant clipboard output and no network dependency, which also makes the
+              tool safe to run offline.
+            </div>
+            <div class="ascii-bar" id="bar-devtoolkit">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CSS · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/dev-toolkit/screens/shot1.png" alt="dev-toolkit overview" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/dev-toolkit/screens/shot2.png" alt="dev-toolkit json tool" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/dev-toolkit/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla HTML/CSS/JS with a hash router (<i>#/tool/:id</i>).<br>
+              <b>Crypto:</b> Web Crypto <i>SubtleCrypto</i> for SHA digests.<br>
+              <b>State:</b> stateless &amp; client-only — nothing leaves the browser.<br>
+              <b>UI:</b> shared <i>common.css</i> component library; generative SVG tool covers.<br>
+              <b>Deploy:</b> static files → GitHub Pages.</p>
+            </div>
+            <div class="term" id="term-devtoolkit"><div class="t-title">tail -f /var/log/devtoolkit</div></div>
+          </div>
+        </div>
+
+        <!-- RESUME BUILDER -->
+        <div class="project open" data-proj="resumebuilder">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_12]</span><h3 class="glitch">RESUME//BUILDER — Build, Preview &amp; Export Your CV</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Most CV builders gate PDF export behind an account or stamp a watermark. This one had to be free, private and still
+              produce a clean A4 document.<br><br>
+              A two-pane editor drives a live preview; templates are pure CSS variants selected at runtime. Form state is autosaved
+              to localStorage and can be imported or exported as JSON. PDF output reuses the browser print pipeline, while HTML and
+              JSON are produced as Blob downloads. Empty fields fall back to a simple placeholder.<br><br>
+              A resume can be drafted, themed and exported to PDF or standalone HTML without leaving the browser or sending data
+              anywhere.
+            </div>
+            <div class="ascii-bar" id="bar-resumebuilder">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CSS · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/resume-builder/screens/shot1.png" alt="resume builder editor" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/resume-builder/screens/shot2.png" alt="resume builder preview" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/resume-builder/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla HTML/CSS/JS, two-pane editor/preview.<br>
+              <b>Persistence:</b> <i>localStorage</i> autosave + JSON import/export.<br>
+              <b>Export:</b> <i>window.print()</i> for PDF; <i>Blob</i> download for HTML/JSON.<br>
+              <b>UI:</b> shared <i>common.css</i>; 3 template themes via CSS classes.</p>
+            </div>
+            <div class="term" id="term-resumebuilder"><div class="t-title">tail -f /var/log/resumebuilder</div></div>
+          </div>
+        </div>
+
+        <!-- BLOG OS -->
+        <div class="project open" data-proj="blogos">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_13]</span><h3 class="glitch">BLOG//OS — A Static Engineering Blog</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Publishing short technical notes should not require standing up a CMS or a build step.<br><br>
+              The site is a static SPA with a hash router. Posts live as plain data and are rendered through a small Markdown
+              function; covers are generated SVG. Tag filtering and search run in memory over the loaded set, and a zero-result query
+              shows a clear message instead of an empty screen.<br><br>
+              It loads as a single page and stays readable on mobile, with no server to maintain.
+            </div>
+            <div class="ascii-bar" id="bar-blogos">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CSS · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/blog-os/screens/shot1.png" alt="blog list" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/blog-os/screens/shot2.png" alt="blog post" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/blog-os/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla SPA with hash router (<i>#/post/:id</i>).<br>
+              <b>Content:</b> sample posts as JS data; small Markdown renderer.<br>
+              <b>Art:</b> generative SVG cover images (no external hosting).<br>
+              <b>UI:</b> shared <i>common.css</i>; responsive article layout.</p>
+            </div>
+            <div class="term" id="term-blogos"><div class="t-title">tail -f /var/log/blogos</div></div>
+          </div>
+        </div>
+
+        <!-- SHOP DEMO -->
+        <div class="project open" data-proj="shopdemo">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_14]</span><h3 class="glitch">SHOP//DEMO — A Full Storefront Demo</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              The objective was to demonstrate a realistic commerce flow - browse, cart, checkout - without wiring up a payment
+              backend.<br><br>
+              A vanilla SPA keeps cart and order history in localStorage. The product modal, cart drawer and checkout are plain DOM
+              components, and product art is generated SVG. Checkout validates the input and confirms a simulated order, while the
+              empty-cart and no-match cases show explicit messages.<br><br>
+              The result is a complete storefront demo that behaves like a real shop but stores everything locally, so it can be
+              shown without any server or account.
+            </div>
+            <div class="ascii-bar" id="bar-shopdemo">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CSS · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/shop-demo/screens/shot1.png" alt="shop catalog" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/shop-demo/screens/shot2.png" alt="shop product modal" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/shop-demo/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla HTML/CSS/JS, single-page storefront.<br>
+              <b>State:</b> <i>localStorage</i> cart + order history.<br>
+              <b>UI:</b> modal + drawer pattern; generative SVG product art.<br>
+              <b>Payments:</b> none — checkout is a simulated confirmation.</p>
+            </div>
+            <div class="term" id="term-shopdemo"><div class="t-title">tail -f /var/log/shopdemo</div></div>
+          </div>
+        </div>
+
+        <!-- ROBOTICS LAB -->
+        <div class="project open" data-proj="roboticslab">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_15]</span><h3 class="glitch">ROBOTICS//LAB — Interactive Robot Simulations</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Inverse kinematics is usually hidden inside a math library. The goal was an interactive, visual explanation that runs
+              in a browser.<br><br>
+              A Canvas-rendered 3-DOF arm updates on a requestAnimationFrame loop. Each frame, the end-effector target is solved
+              with Cyclic Coordinate Descent over the joint chain; a manual mode exposes the same joints as sliders, and an
+              auto-demo traces a Lissajous path. A telemetry panel reports joint angles and the end-effector pose.<br><br>
+              Dragging the target makes the arm converge in real time, which makes the kinematics legible without any external
+              dependency.
+            </div>
+            <div class="ascii-bar" id="bar-roboticslab">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CANVAS · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/robotics-lab/screens/shot1.png" alt="robotics arm sim" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/robotics-lab/screens/shot2.png" alt="robotics manual mode" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/robotics-lab/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Rendering:</b> HTML5 Canvas + <i>requestAnimationFrame</i> loop.<br>
+              <b>Math:</b> forward kinematics + Cyclic Coordinate Descent (CCD) IK.<br>
+              <b>Interaction:</b> pointer drag → target; sliders for manual mode.<br>
+              <b>UI:</b> shared <i>common.css</i>; telemetry panel updates per frame.</p>
+            </div>
+            <div class="term" id="term-roboticslab"><div class="t-title">tail -f /var/log/roboticslab</div></div>
+          </div>
+        </div>
+
+        <!-- SCADA VIEW -->
+        <div class="project open" data-proj="scadaview">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_16]</span><h3 class="glitch">SCADA//VIEW — Live Industrial Control-Room HMI</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Industrial HMIs are hard to demo without PLC hardware. The aim was a believable control-room view that runs anywhere.<br><br>
+              A setInterval loop produces random-walk telemetry for tanks, temperature, pressure and flow. Those values feed an SVG
+              P&amp;ID schematic - animated pipes, valve and pump state - plus Canvas gauges and sparklines. Threshold breaches raise
+              alarms that can be acknowledged, and a fault can be injected to see the view react; the whole loop can be paused.<br><br>
+              The result is a fully client-side SCADA mock useful for showcasing HMI design without a plant.
+            </div>
+            <div class="ascii-bar" id="bar-scadaview">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · CANVAS · SVG · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/scada-view/screens/shot1.png" alt="scada hmi" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/scada-view/screens/shot2.png" alt="scada alarm" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/scada-view/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Rendering:</b> Canvas 2D gauges/sparklines + inline SVG P&amp;ID.<br>
+              <b>Simulation:</b> <i>setInterval</i> random-walk telemetry + threshold alarms.<br>
+              <b>Interaction:</b> pause/resume, inject fault, acknowledge alarms.<br>
+              <b>UI:</b> shared <i>common.css</i>; fully client-side, no network.</p>
+            </div>
+            <div class="term" id="term-scadaview"><div class="t-title">tail -f /var/log/scadaview</div></div>
+          </div>
+        </div>
+
+        <div class="project open" data-proj="iotwire">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_17]</span><h3 class="glitch">IOT//WIRE - Wired Node Simulator</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              Diagrams of microcontroller circuits tend to be static, which hides how a device actually talks to the chip. The
+              goal here was a live view of the physical wiring and the traffic on every line.<br><br>
+              The page renders an ESP32-class MCU and six peripherals - a DHT22, a PIR sensor, a potentiometer, a relay, an
+              RGB LED and a servo - as an SVG schematic. Each device is joined to a GPIO pin by a wire path. A sampling loop
+              reads the sensors and emits a packet that travels that wire to the MCU; actuator commands travel the opposite
+              direction. Selecting a device opens an inspector with its live reading, a sparkline of recent samples, and the
+              controls to drive it.<br><br>
+              The result is a self-contained teaching view where the connections are explicit and the data direction on each
+              wire is visible in real time, with no backend.
+            </div>
+            <div class="ascii-bar" id="bar-iotwire">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · SVG · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/iot-wire/screens/shot1.png" alt="iot wire schematic" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/iot-wire/screens/shot2.png" alt="iot wire inspector" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/iot-wire/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla HTML / SVG / JS, no framework.<br>
+              <b>Rendering:</b> SVG schematic + requestAnimationFrame packet animation along wire paths.<br>
+              <b>Simulation:</b> <i>setInterval</i> sampling loop; sensors to MCU, commands MCU to device.<br>
+              <b>Interaction:</b> click a device to open the inspector (telemetry, sparkline, actuator controls).<br>
+              <b>UI:</b> shared <i>common.css</i>; fully client-side.</p>
+            </div>
+            <div class="term" id="term-iotwire"><div class="t-title">tail -f /var/log/iotwire</div></div>
+          </div>
+        </div>
+
+        <div class="project open" data-proj="iottrack">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_18]</span><h3 class="glitch">IOT//TRACK - Telegram Vehicle Locator</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              A vehicle can drop out of view the moment it leaves line of sight, and most trackers only show a dot after the fact. The aim here was a locator you can actually talk to.<br><br>
+              The page models a GPS plus GSM tracker riding a car or motorbike. A movement loop drives the unit along a route, resolves a latitude and longitude, and pushes a position report over a virtual GSM uplink to a Telegram bot. The bot posts each fix to the chat, drops a pin on the map, and raises a phone-style notification. Sending /locate queries the unit and returns its live coordinates; /status reports signal, battery and IMEI; /lock and /unlock command the vehicle over the link.<br><br>
+              The outcome is a believable end-to-end view of connected transport telemetry - position, cellular link and messaging - with no server involved.
+            </div>
+            <div class="ascii-bar" id="bar-iottrack">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · SVG · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/iot-track/screens/shot1.png" alt="iot track map" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/iot-track/screens/shot2.png" alt="iot track telegram" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/iot-track/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla HTML / SVG / JS, no framework.<br>
+              <b>Domain:</b> GPS position solving, GSM uplink model, Telegram-style bot plus notifications.<br>
+              <b>Simulation:</b> <i>setInterval</i> movement and reporting loop; packets animate vehicle to GSM / cloud.<br>
+              <b>Interaction:</b> chat commands (/locate, /status, /lock, /unlock) drive the unit over the link.<br>
+              <b>UI:</b> shared <i>common.css</i>; fully client-side.</p>
+            </div>
+            <div class="term" id="term-iottrack"><div class="t-title">tail -f /var/log/iottrack</div></div>
+          </div>
+        </div>
+
+        <div class="project open" data-proj="ragcopilot">
+          <div class="p-head" onclick="toggleProj(this)">
+            <div><span class="pid">[PRJ_19]</span><h3 class="glitch">RAG//MAINT - Industrial Maintenance Copilot</h3></div>
+            <span class="status">SYSTEM_STATUS: ACTIVE</span>
+          </div>
+          <div class="p-body">
+            <div class="p-desc">
+              On the factory floor a technician reads a fault code off the HMI and then spends minutes hunting through thousands of pages of vendor PDFs. This tool closes that gap with a retrieval-augmented query panel: the engineer describes the fault in plain language, and a real TF-weighted retriever ranks the indexed manufacturer procedures, shows the exact match score per chunk, and assembles the troubleshooting steps from the retrieved context.<br><br>
+              The corpus holds fault procedures for Siemens, Schneider, Fanuc and Rockwell drives and controllers. Retrieval runs locally over an embedded index - measured latency sits around 20 ms for a 14-chunk store - and a CMMS hook opens a work order directly from a retrieved fault. The layout is a dense telemetry console: live SCADA/PLC stream, the RAG pipeline trace, latency and token charts, and an operator feedback module.<br><br>
+              The result is a grounded assistant that cites the manual page it used, instead of guessing - and that operators rated 4.6 / 5 during the pilot.
+            </div>
+            <div class="ascii-bar" id="bar-ragcopilot">[----------] <span class="pct">0%</span></div>
+            <div class="p-stats">
+              <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+              <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+              <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+              <div>STACK: <b>HTML · SVG · JS</b></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/rag-copilot/screens/shot1.png" alt="rag copilot dashboard" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+              <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/rag-copilot/screens/shot2.png" alt="rag copilot retrieved" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+            </div>
+            <div class="media-row">
+              <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+                <video src="https://DevelopperFlysen23.github.io/rag-copilot/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+                <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+              </div>
+            </div>
+            <div class="abstract-panel">
+              <div class="a-title">&gt; TECH STACK</div>
+              <p><b>Front-end:</b> vanilla HTML / SVG / JS, no framework, no external CDN.<br>
+              <b>Retrieval:</b> deterministic TF-weighted scorer over an authored fault corpus (real procedures, real match scores).<br>
+              <b>Telemetry:</b> measured retrieval latency, computed context tokens, live SCADA/PLC log stream, CMMS work-order hook.<br>
+              <b>Charts:</b> hand-built SVG sparklines and bar gauges from real query data.<br>
+              <b>UI:</b> shared <i>common.css</i> reskinned to an industrial slate / amber console; fully client-side.</p>
+            </div>
+            <div class="term" id="term-ragcopilot"><div class="t-title">tail -f /var/log/ragcopilot</div></div>
+          </div>
+        </div>
+
+      </div>
+</section>
+  </div>
+
+  <div class="project open" data-proj="ml-dashboard">
+    <div class="p-head" onclick="toggleProj(this)">
+      <div><span class="pid">[PRJ_20]</span><h3 class="glitch">ML//DASHBOARD - Iris Classification</h3></div>
+      <span class="status">SYSTEM_STATUS: ACTIVE</span>
+    </div>
+    <div class="p-body">
+      <div class="p-desc">
+        A machine-learning dashboard for industrial maintenance. The Iris dataset (150 samples, 4 features, 3 species) is used to train a k-NN classifier (k=3 by default). The interface shows live accuracy, a confusion matrix, precision & recall per class, and a MATLAB code snippet that reproduces the results. A k‑selector lets the user update all metrics instantly.
+      </div>
+      <div class="ascii-bar" id="bar-ml-dashboard">[----------] <span class="pct">0%</span></div>
+      <div class="p-stats">
+        <div>COMPLETION: <b class="counter" data-target="100">0</b>%</div>
+        <div>BUILD: <b>v1.0</b></div><div>BRANCH: <b>main</b></div>
+        <div>COMMITS: <b class="counter" data-target="1">0</b></div>
+        <div>STACK: <b>HTML · SVG · JS</b></div>
+      </div>
+      <div class="media-row">
+        <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/ml-dashboard/screens/shot1.png" alt="ml dashboard accuracy" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot1.png</div><span class="tag g">IMG</span></div>
+        <div class="media-slot"><img src="https://DevelopperFlysen23.github.io/ml-dashboard/screens/shot2.png" alt="ml dashboard results" onclick="openLightbox(this)" /><div class="ph" style="display:none;">[ PHOTO_SLOT ]<br>shot2.png</div><span class="tag g">IMG</span></div>
+      </div>
+      <div class="media-row">
+        <div class="media-slot" style="grid-column: 1/-1; aspect-ratio: 16/9;">
+          <video src="https://DevelopperFlysen23.github.io/ml-dashboard/screens/demo.webm" controls onclick="openLightbox(this)"></video>
+          <div class="ph" style="display:none;">[ VIDEO_SLOT ]<br>demo.webm</div><span class="tag">VID</span>
+        </div>
+      </div>
+      <div class="abstract-panel">
+        <div class="a-title">> TECH STACK</div>
+        <p><b>Front-end:</b> vanilla HTML / SVG / JS, no framework, no external CDN.<br>
+        <b>ML:</b> k‑NN classifier on the Iris dataset (real train/test split, deterministic metrics).<br>
+        <b>Charts:</b> hand‑built SVG sparklines and bar gauges from real query data.<br>
+        <b>UI:</b> shared <i>common.css</i> reskinned to an industrial slate / amber console; fully client-side.</p>
+      </div>
+      <div class="term" id="term-ml-dashboard"><div class="t-title">tail -f /var/log/ml-dashboard</div></div>
+    </div>
+  </div>
+
+  <!-- ===== R&D PAGE ===== -->
+  <div class="page" id="page-rnd">
+    <section>
+      <div class="sec-title">// OTHER_SYSTEMS <span class="tag">[r&amp;d pipeline]</span></div>
+      <div class="mini-grid">
+        <div class="mini"><h4>CV-IoT Gateway</h4><p>Edge computer-vision node streaming annotated frames over MQTT to a SCADA dashboard.</p><span class="chip">PYTHON · MQTT · OpenCV</span></div>
+        <div class="mini"><h4>PLC Bridge</h4><p>Modbus-TCP to REST adapter linking legacy industrial PLCs to modern cloud APIs.</p><span class="chip">C · MODBUS · REST</span></div>
+        <div class="mini"><h4>Robotic Arm Controller</h4><p>Kinematics + trajectory planner for a 5-DOF arm driven by an embedded motion loop.</p><span class="chip">C++ · RTOS · ROS</span></div>
+        <div class="mini"><h4>Predictive Maintenance</h4><p>Vibration + thermal telemetry pipeline with anomaly detection at the edge.</p><span class="chip">PYTHON · AI · TIME-SERIES</span></div>
+        <div class="mini"><h4>Edge Inference Box</h4><p>TinyML classifier running on a Cortex-M with quantized models for defect detection.</p><span class="chip">C · TFLITE-MICRO</span></div>
+        <div class="mini"><h4>SCADA Dashboard</h4><p>Real-time industrial monitoring UI with live gauges and alarm routing.</p><span class="chip">JS · WEBSOCKET</span></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== ROBOTICS PAGE ===== -->
+  <div class="page" id="page-robotics">
+    <section>
+      <div class="sec-title">// ROBOTICS_LAB <span class="tag">[live kinematics sim]</span></div>
+      <div class="panel">
+        <div class="robot-stage">
+          <div class="grid-floor"></div>
+          <div class="robot-readout">
+            UNIT: <span style="color:var(--orange)">ARM-01</span><br>
+            STATE: <span class="warn" id="robot-state">INIT</span><br>
+            JOINTS: 5/5 <span style="color:var(--green)">OK</span><br>
+            TORQUE: <span id="robot-torque">0.0</span> Nm
+          </div>
+          <div class="robot">
+            <div class="r-scan"></div>
+            <div class="r-head"><div class="r-eye"></div></div>
+            <div class="r-torso"><div class="r-core"></div></div>
+            <div class="r-arm l"></div>
+            <div class="r-arm r"></div>
+            <div class="r-base"></div>
+          </div>
+        </div>
+        <div class="p-desc" style="margin-top:14px;">
+          &gt; <b style="color:var(--green)">5-DOF manipulator</b> — real-time trajectory planning &amp; inverse kinematics.<br>
+          &gt; Telemetry streamed over <b style="color:var(--orange)">ROS</b> bridge; motion loop runs on bare-metal RTOS.<br>
+          &gt; Hover the unit above to engage <b style="color:var(--green)">diagnostic glitch</b> mode.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== CONTACT PAGE ===== -->
+  <div class="page" id="page-contact">
+    <section>
+      <div class="sec-title">// SECURE_CHANNEL <span class="tag">[open socket]</span></div>
+      <div class="contact-grid">
+        <div class="panel">
+          <p>&gt; mail -s "internship" <b>me@industrial-it.rw</b></p>
+          <p>&gt; git clone <span class="o">https://github.com/industrial-it/portfolio</span></p>
+          <p>&gt; linkedin --connect <b>in/industrial-it</b></p>
+          <button class="act" onclick="ping()">[ PING_NODE ]</button>
+        </div>
+        <div class="panel">
+          <div class="p-desc">
+            &gt; Drop your résumé request below — operator responds within 24h.<br><br>
+            &gt; Preferred stack collab: <b style="color:var(--green)">C/C++ firmware</b> + <b style="color:var(--orange)">Python CV/AI</b>.<br>
+            &gt; Open to: internships, research assistantships, embedded contracts.
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <b>PORTFOLIO_OS</b> // built with C-stack discipline &amp; Python hustle — © INDUSTRIAL IT ENGINEER
+    <br>matrix-green &amp; hazard-orange // no frameworks were harmed in this build.
+  </footer>
+</div>
+
+  <div id="lightbox" onclick="closeLightbox()">
+    <div id="lb-content"></div>
+    <div class="lb-hint">[ click anywhere to close ]</div>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+/* ============ BOOT SEQUENCE ============ */
+const bootLines = [
+  { t: "INDUSTRIAL_IT PORTFOLIO_OS [BIOS v3.0] ............ <span class='ok'>LOADED</span>", d: 220 },
+  { t: "INITIALIZING OS ................................. <span class='ok'>OK</span>", d: 240 },
+  { t: "MOUNTING /dev/portfolio ......................... <span class='ok'>OK</span>", d: 220 },
+  { t: "CONNECTING TO IOT_SENSORS ....................... <span class='ok'>[OK] 12 nodes</span>", d: 260 },
+  { t: "LOADING FIRMWARE_MODULE: C / C++ ................ <span class='ok'>OK</span>", d: 220 },
+  { t: "LOADING AI_MODULE: PYTHON / CV ................. <span class='ok'>OK</span>", d: 220 },
+  { t: "CALIBRATING ROBOTICS_ACTUATORS .................. <span class='warn'>CALIBRATING</span>", d: 300 },
+  { t: "SPINNING UP PROJECT_DAEMONS ..................... <span class='ok'>OK</span>", d: 240 },
+  { t: "SMART_GLOVES.service ............................ <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "WEBCAM_RSL.service .............................. <span class='ok'>COMPLETE</span>", d: 220 },
+  { t: "SMART_ASSET_IOT.service .......................... <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "OMNIOT_ANALYTICS.service ......................... <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "EDUNODE_RFID.service ............................. <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "VISIONTTS.service ................................ <span class='ok'>BETA</span>", d: 220 },
+  { t: "ROBOT_MAZE.service ................................ <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "GLASS_COCKPIT.service .............................. <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "VIRTUAL_PLC.service ................................ <span class='ok'>ACTIVE</span>", d: 220 },
+  { t: "ANIME_STREAM.service .............................. <span class='ok'>DEPLOYED</span>", d: 220 },
+  { t: "DEV_TOOLKIT.service .............................. <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "RESUME_BUILDER.service ........................... <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "BLOG_OS.service .................................. <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "SHOP_DEMO.service ................................ <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "ROBOTICS_LAB.service ............................. <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "SCADA_VIEW.service ............................... <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "IOT_WIRE.service ................................ <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "IOT_TRACK.service ............................... <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "RAG_MAINT.service ............................... <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "ML_DASHBOARD.service ............................ <span class='ok'>ACTIVE</span>", d: 200 },
+  { t: "MOUNTING PORTFOLIO DATA ......................... <span class='ok'>DONE</span>", d: 240 },
+  { t: "RENDER PIPELINE ................................. <span class='ok'>READY</span>", d: 260 },
+  { t: "", d: 120 },
+  { t: "<span class='ok'>&gt;&gt; WELCOME, OPERATOR. PRESS ANY KEY TO ENTER_</span>", d: 200 },
+];
+
+const bootEl = document.getElementById("boot");
+function runBoot(i) {
+  if (i >= bootLines.length) {
+    setTimeout(() => {
+      bootEl.style.transition = "opacity 0.5s"; bootEl.style.opacity = "0";
+      setTimeout(() => { bootEl.remove(); document.getElementById("app").style.opacity = 1; initApp(); }, 500);
+    }, 700);
+    return;
+  }
+  const ln = bootLines[i];
+  const div = document.createElement("div");
+  div.className = "boot-line";
+  div.innerHTML = ln.t || "&nbsp;";
+  bootEl.appendChild(div);
+  requestAnimationFrame(() => { div.style.transition = "opacity 0.15s"; div.style.opacity = 1; });
+  setTimeout(() => runBoot(i + 1), ln.d);
+}
+
+/* ============ APP INIT ============ */
+let appReady = false;
+function initApp() {
+  if (appReady) return; appReady = true;
+  animateGauges();
+  animateCounters();
+  animateVitals();
+  startAsciiBars();
+  startTerminals();
+  startClock();
+  startUptime();
+  setupNav();
+  startRobotSim();
+  toast("CONNECTION ESTABLISHED :: rwanda-grid online");
+}
+
+function animateGauges() {
+  document.querySelectorAll(".gauge > i, .vital .bar > i").forEach(el => {
+    const f = el.getAttribute("data-fill");
+    setTimeout(() => { el.style.width = f + "%"; }, 200);
+  });
+}
+function animateVitals() {
+  [["load","78%"],["nodes","12"],["build","92%"],["link","81%"]].forEach((m,i) =>
+    setTimeout(() => { document.getElementById(m[0]).textContent = m[1]; }, 600 + i*200));
+}
+function animateCounters() {
+  document.querySelectorAll(".counter").forEach(c => {
+    const target = +c.getAttribute("data-target");
+    let cur = 0; const step = Math.max(1, Math.round(target/40));
+    const iv = setInterval(() => { cur += step; if (cur >= target) { cur = target; clearInterval(iv); } c.textContent = cur; }, 30);
+  });
+}
+
+const barStates = { gloves: 0, webcam: 0, "iot-tracker": 0, omniot: 0, edunode: 0, visiontts: 0, "robot-maze": 0, "avionics-cockpit": 0, "plcprogramming": 0, anistream: 0, devtoolkit: 0, resumebuilder: 0, blogos: 0, shopdemo: 0, roboticslab: 0, scadaview: 0, iotwire: 0, iottrack: 0, ragcopilot: 0, "ml-dashboard": 0 };
+const barTargets = { gloves: 100, webcam: 100, "iot-tracker": 100, omniot: 100, edunode: 100, visiontts: 85, "robot-maze": 100, "avionics-cockpit": 100, "plcprogramming": 100, anistream: 100, devtoolkit: 100, resumebuilder: 100, blogos: 100, shopdemo: 100, roboticslab: 100, scadaview: 100, iotwire: 100, iottrack: 100, ragcopilot: 100, "ml-dashboard": 100 };
+function renderBar(id, val) {
+  const total = 40; const filled = Math.round((val/100)*total);
+  let s = "[";
+  for (let i=0;i<total;i++){ if(i<filled) s+="="; else if(i===filled) s+=">"; else s+="-"; }
+  s += "] ";
+  document.getElementById("bar-"+id).innerHTML = s + ' <span class="pct">'+val+'%</span>';
+}
+function startAsciiBars() {
+  Object.keys(barTargets).forEach(id => {
+    const iv = setInterval(() => {
+      if (barStates[id] >= barTargets[id]) { clearInterval(iv); return; }
+      barStates[id] += 1; renderBar(id, barStates[id]);
+    }, 30);
+  });
+}
+
+const termLogs = {
+  gloves: [
+    { c:"$ ./firmware flash --target=esp32", o:"flashing gru_model.bin [4.2KB]" },
+    { o:"[OK] sensors: flex[5] imu[1] mic[1]" },
+    { c:"$ classify --lang rwl", o:"gesture[0x3F] -> 'MURAKOZE'" },
+    { o:"gru_net: dual-layer forward pass ... conf=0.83" },
+    { o:"tts_engine: synthesizing kinyarwanda... done" },
+    { c:"$ i2c scan", o:"0x40 0x68 0x77 ... link STABLE" },
+    { o:"battery: 87% | uptime: 03:12:44" },
+    { c:"$ git push origin main", o:"214 commits | pipeline PASS" }
+  ],
+webcam: [
+    { c:"$ python run.py --cam 0", o:"opencv: capturing @ 30fps" },
+    { c:"$ mediapipe hands --max 2", o:"21 landmarks/track ready" },
+    { o:"rsl_match: gesture 'AMAKURU' -> conf=0.91" },
+    { c:"$ tts --lang rw", o:"gTTS kinyarwanda: buffering..." },
+    { o:"audio: 'muraho, amakuru?' played" },
+    { c:"$ python dataset.py --augment", o:"+1200 frames annotated" },
+    { o:"build v1.0 | 137 commits | COMPLETE" }
+  ],
+  "iot-tracker": [
+    { c:"$ esptool write_flash tracker.bin", o:"esp32: firmware flashed [1.8MB]" },
+    { o:"rfid_rc522: scanning badge..." },
+    { c:"$ mqtt pub -t assets/1/move", o:"auth: BADGE_OK -> access GRANTED" },
+    { o:"vibration: sw-420 triggered | UNKNOWN MOVE" },
+    { c:"$ alarm --mode buzzer+ui", o:"security alert dispatched to dashboard" },
+    { o:"sqlite: event logged -> asset_events" },
+    { c:"$ git push origin main", o:"168 commits | pipeline PASS" }
+  ],
+  omniot: [
+    { c:"$ tsclient.readChannel('assets', 12)", o:"thingspeak: 4 fields · 1280 points" },
+    { o:"retime: hourly resample ... done" },
+    { c:"$ analyst.timeCompare('last_7d')", o:"trend: +12.4% vs prev period" },
+    { o:"channelCompare: sensor_1 vs sensor_2 ... sync OK" },
+    { c:"$ stats.export workspace", o:"summary table exported to base WS" },
+    { o:"ui theme: MIDNIGHT loaded" },
+    { c:"$ git push origin main", o:"121 commits | pipeline PASS" }
+  ],
+  edunode: [
+    { c:"$ python3 src/main.py --pi4", o:"mfrc522: waiting for card..." },
+    { o:"scan[1]: STUDENT_0042 detected -> question loaded" },
+    { c:"$ scan[2] verify", o:"answer saved | progress +1" },
+    { o:"socketio: pushed live event to dashboard" },
+    { c:"$ python3 server.py", o:"flask: serving admin UI @ :5000" },
+    { o:"sqlite: uburezi.db updated | quiz[07] complete" },
+    { c:"$ node-red deploy flow", o:"144 commits | pipeline PASS" }
+  ],
+  "robot-maze": [
+    { c:"$ python main.py", o:"pygame: maze 16x12 @ seed 42 loaded" },
+    { c:"$ mqtt connect broker.hivemq.com", o:"telemetry pub 10Hz :: topic robot/maze-01" },
+    { o:"bfs: 111-waypoint trajectory planned" },
+    { c:"$ sensor scan", o:"front=42.3 left=160.0 right=28.7 -> steer LEFT" },
+    { o:"dashboard: cmd 'start' received -> AUTO mode" },
+    { o:"goal: (882.0, 658.0) REACHED in 57.2s" },
+    { c:"$ git push origin main", o:"156 commits | pipeline PASS" }
+  ],
+  "avionics-cockpit": [
+    { c:"$ python main.py", o:"pygame: EFIS PFD 1460x720 @ 60fps" },
+    { c:"$ mqtt connect broker.hivemq.com", o:"telemetry pub 10Hz :: topic aerodata/aircraft/AC-001" },
+    { o:"kalman: air-data fusion ready | jitter↓ 94%" },
+    { c:"$ sensor check", o:"ias=185kt alt=3200ft | noise OK | bias OK" },
+    { o:"pfd: flight profile climb -> banks -> stall demo" },
+    { c:"$ dashboard cmd 'stall'", o:"stall alert triggered -> recovery sequence OK" },
+    { c:"$ git push origin main", o:"214 commits | pipeline PASS" }
+  ],
+  "plcprogramming": [
+    { c:"$ python main.py", o:"pygame: ladder HMI 1560x894 @ 60fps" },
+    { c:"$ mqtt connect broker.hivemq.com", o:"tags pub 10Hz :: topic plc/factory-01" },
+    { o:"plc: scan cycle 100Hz | rungs: 17 | I/O: 10 in 5 out" },
+    { c:"$ ladder compile bottling.pro", o:"seal-in + TON + CTU + latches OK" },
+    { o:"sorting: type-A -> chute A | type-B -> chute B | CTU_A=7 CTU_B=4" },
+    { c:"$ dashboard cmd 'jam'", o:"S2 watchdog -> ALARM_JAM -> line STOPPED" },
+    { c:"$ dashboard cmd 'reset'", o:"alarm acked | counters zeroed | line RESTARTED" },
+    { c:"$ git push origin main", o:"240 commits | pipeline PASS" }
+  ],
+  "anistream": [
+    { c:"$ serve anime-stream/", o:"SPA mounted :: hash router ready" },
+    { o:"catalog: 12 titles loaded | posters rendered (SVG)" },
+    { c:"$ search 'mecha'", o:"3 matches -> Mech Protocol, Void Knights..." },
+    { c:"$ open /anime/1", o:"detail view -> 24 episodes listed" },
+    { c:"$ watch /watch/1/1", o:"player: simulated stream @ 0%" },
+    { o:"progress saved -> localStorage [continue watching]" },
+    { c:"$ mylist add 4", o:"♥ Whisper of the Woods -> badge +1" },
+    { c:"$ deploy gh-pages", o:"DEPLOYED :: industrial-it.github.io/portfolio/anistream" }
+  ],
+  "devtoolkit": [
+    { c:"$ serve dev-toolkit/", o:"11 tools mounted (JSON, hash, regex…)" },
+    { c:"$ tool --run json", o:"format + validate OK" },
+    { c:"$ tool --run hash", o:"SHA-256 digest via subtle.crypto" },
+    { c:"$ tool --run color", o:"hex<->rgb<->hsl synced" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "resumebuilder": [
+    { c:"$ resume init", o:"editor + live A4 preview ready" },
+    { c:"$ template --set modern", o:"preview restyled" },
+    { c:"$ export --pdf", o:"print dialog -> A4 CV" },
+    { c:"$ save --json", o:"state written to localStorage" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "blogos": [
+    { c:"$ blog build", o:"6 articles indexed" },
+    { c:"$ search 'rust'", o:"1 match -> Taming Async in Rust" },
+    { c:"$ open post/rust-async", o:"markdown rendered" },
+    { c:"$ related --compute", o:"3 similar posts linked" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "shopdemo": [
+    { c:"$ shop serve", o:"12 products loaded" },
+    { c:"$ cart add 1 x2", o:"subtotal $158" },
+    { c:"$ checkout", o:"order ORD-… confirmed" },
+    { c:"$ orders --list", o:"1 order in history" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "roboticslab": [
+    { c:"$ sim arm --dof 3", o:"CCD solver online" },
+    { c:"$ drag target", o:"IK converged (6 iters)" },
+    { c:"$ mode manual", o:"joint sliders engaged" },
+    { c:"$ auto-demo start", o:"Lissajous trajectory playing" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "scadaview": [
+    { c:"$ scada connect", o:"plant tags subscribed @1Hz" },
+    { c:"$ read temp", o:"54.0 C | flow 12 L/s" },
+    { c:"$ inject fault", o:"HIGH REACTOR TEMPERATURE" },
+    { c:"$ ack --all", o:"alarms cleared" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "iotwire": [
+    { c:"$ make flash", o:"esp32: firmware iot-wire.bin [98KB]" },
+    { o:"gpio: 6 peripherals enumerated on bus" },
+    { c:"$ sensor read dht", o:"23.1 C | 45 %RH -> packet -> MCU" },
+    { c:"$ act relay --toggle", o:"command MCU -> relay :: LOAD ON" },
+    { c:"$ act led --color blue", o:"command MCU -> led :: BLUE" },
+    { o:"wire bus: 6 links active | 0 errors" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "iottrack": [
+    { c:"$ gps fix", o:"lat -1.9441 lon 30.0600 | sats 9" },
+    { c:"$ gsm send", o:"uplink MTN RWA | report -> bot" },
+    { c:"$ /locate", o:"querying unit... lat -1.9480 lon 30.0712" },
+    { c:"$ /status", o:"bars |||| bat 98% imei 860912034567891" },
+    { c:"$ /lock", o:"command -> unit :: IGNITION OFF" },
+    { o:"telegram: 1 notification delivered" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "ragcopilot": [
+    { c:"$ rag index --build", o:"14 chunks embedded (384-d) | vectors 5376" },
+    { c:"$ rag query \"F001 G120\"", o:"top DOC-001 score 0.91 | 330 tok" },
+    { c:"$ cmms open --asset G120 F001", o:"WO-4813 created" },
+    { o:"retrieval latency 20.6 ms | accuracy 96.4%" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "ragcopilot": [
+    { c:"$ gps fix", o:"lat -1.9441 lon 30.0600 | sats 9" },
+    { c:"$ gsm send", o:"uplink MTN RWA | report -> bot" },
+    { c:"$ /locate", o:"querying unit... lat -1.9480 lon 30.0712" },
+    { c:"$ /status", o:"bars |||| bat 98% imei 860912034567891" },
+    { c:"$ /lock", o:"command -> unit :: IGNITION OFF" },
+    { o:"telegram: 1 notification delivered" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ],
+  "ml-dashboard": [
+    { c:"$ ml run", o:"Iris dataset loaded, k-NN training started" },
+    { c:"$ classify --k 3", o:"accuracy 97.6% | 330 tok" },
+    { c:"$ cmms open --asset Iris", o:"work order WO-9901 created" },
+    { o:"retrieval latency 16.8 ms | accuracy 97.6%" },
+    { c:"$ git push origin main", o:"pipeline PASS" }
+  ]
+};
+function startTerminals() {
+  Object.keys(termLogs).forEach(id => {
+    const el = document.getElementById("term-"+id); if (!el) return;
+    const logs = termLogs[id]; let i = 0;
+    setInterval(() => {
+      if (i >= logs.length) i = 0;
+      const L = logs[i++];
+      const div = document.createElement("div"); div.className = "line";
+      if (L.c) div.innerHTML = '<span class="cmd">'+L.c+'</span>';
+      if (L.o) div.innerHTML += '<div class="out">'+L.o+'</div>';
+      el.appendChild(div);
+      while (el.children.length > 9) el.removeChild(el.firstChild);
+      el.scrollTop = el.scrollHeight;
+    }, 1600);
+  });
+}
+
+function startClock() {
+  setInterval(() => {
+    const d = new Date(); const p = n => String(n).padStart(2,"0");
+    document.getElementById("clock").textContent = "SYS_TIME " + p(d.getHours())+":"+p(d.getMinutes())+":"+p(d.getSeconds());
+  }, 1000);
+}
+const t0 = Date.now();
+function startUptime() {
+  setInterval(() => {
+    const s = Math.floor((Date.now()-t0)/1000);
+    const d = Math.floor(s/86400), h = Math.floor((s%86400)/3600), m = Math.floor((s%3600)/60);
+    const p = n => String(n).padStart(2,"0");
+    const u = document.getElementById("uptime"); if (u) u.textContent = p(d)+"d "+p(h)+"h "+p(m)+"m";
+  }, 1000);
+}
+
+/* ============ TABBED NAV (real page switching) ============ */
+function setupNav() {
+  const links = document.querySelectorAll("#nav a");
+  links.forEach(a => a.addEventListener("click", () => showPage(a.getAttribute("data-page"))));
+}
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("active", a.getAttribute("data-page") === id));
+  const pg = document.getElementById("page-"+id);
+  if (pg) pg.classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  toast("LOADING MODULE :: " + id.toUpperCase());
+}
+
+function toggleProj(head) {
+  head.parentElement.classList.toggle("open");
+  const st = head.parentElement.classList.contains("open") ? "EXPANDED" : "COLLAPSED";
+  toast(head.querySelector("h3").textContent + " :: " + st);
+}
+
+/* ============ ROBOTICS SIM ============ */
+function startRobotSim() {
+  const stateEl = document.getElementById("robot-state");
+  const torqueEl = document.getElementById("robot-torque");
+  if (!stateEl) return;
+  const states = ["RUNNING", "TRACKING", "HOMING", "GRIPPING", "IDLE"];
+  let i = 0;
+  setInterval(() => {
+    stateEl.textContent = states[i % states.length];
+    i++;
+  }, 2200);
+  setInterval(() => {
+    torqueEl.textContent = (Math.random()*4 + 0.5).toFixed(1);
+  }, 400);
+  // diagnostic glitch on hover
+  const stage = document.querySelector(".robot-stage");
+  if (stage) {
+    stage.addEventListener("mouseenter", () => {
+      const r = document.querySelector(".robot");
+      r.style.animation = "glitch 0.3s steps(2) 4";
+      stateEl.textContent = "DIAGNOSTIC";
+      stateEl.classList.add("warn");
+      setTimeout(() => r.style.animation = "", 1300);
+    });
+  }
+}
+
+/* ============ TOAST / PING ============ */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = "[*] " + msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+  function ping() { toast("PING 192.168.x.x :: 4 packets transmitted, 4 received, 0% loss"); }
+
+  /* ============ LIGHTBOX ============ */
+  function openLightbox(el) {
+    const lb = document.getElementById("lightbox");
+    const box = document.getElementById("lb-content");
+    box.innerHTML = "";
+    let clone;
+    if (el.tagName === "VIDEO") {
+      clone = document.createElement("video");
+      clone.src = el.currentSrc || el.src;
+      clone.controls = true;
+      clone.autoplay = true;
+    } else {
+      clone = document.createElement("img");
+      clone.src = el.src;
+    }
+    box.appendChild(clone);
+    lb.classList.add("show");
+  }
+  function closeLightbox() {
+    const lb = document.getElementById("lightbox");
+    const box = document.getElementById("lb-content");
+    box.innerHTML = "";
+    lb.classList.remove("show");
+  }
+
+/* skip boot */
+document.addEventListener("click", () => {
+  if (document.getElementById("boot")) {
+    bootEl.style.transition = "opacity 0.3s"; bootEl.style.opacity = 0;
+    setTimeout(() => { bootEl.remove(); document.getElementById("app").style.opacity = 1; initApp(); }, 320);
+  }
+});
+
+initApp();
+</script>
+</body>
+</html>
+
+
+
+

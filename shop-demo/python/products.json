@@ -1,0 +1,84 @@
+{
+  "products": [
+    {
+      "id": 1,
+      "sku": "TS-BLK-001",
+      "name": "Black Cotton T-Shirt",
+      "category": "apparel",
+      "price": 19.99,
+      "currency": "USD",
+      "stock": 140,
+      "description": "Lightweight black t-shirt made from 100% combed cotton with a regular fit."
+    },
+    {
+      "id": 2,
+      "sku": "MUG-RED-002",
+      "name": "Red Ceramic Mug",
+      "category": "home",
+      "price": 9.49,
+      "currency": "USD",
+      "stock": 320,
+      "description": "350ml ceramic mug with a matte red glaze, dishwasher safe."
+    },
+    {
+      "id": 3,
+      "sku": "NB-A5-003",
+      "name": "A5 Lined Notebook",
+      "category": "stationery",
+      "price": 6.75,
+      "currency": "USD",
+      "stock": 500,
+      "description": "Hardcover A5 notebook with 192 lined pages and an elastic closure."
+    },
+    {
+      "id": 4,
+      "sku": "HD-PH-004",
+      "name": "Over-Ear Headphones",
+      "category": "electronics",
+      "price": 79.00,
+      "currency": "USD",
+      "stock": 60,
+      "description": "Wired over-ear headphones with 40mm drivers and a detachable cable."
+    },
+    {
+      "id": 5,
+      "sku": "BTL-ST-005",
+      "name": "Stainless Water Bottle",
+      "category": "home",
+      "price": 14.20,
+      "currency": "USD",
+      "stock": 210,
+      "description": "750ml double-walled stainless steel bottle that keeps drinks cold for 24 hours."
+    },
+    {
+      "id": 6,
+      "sku": "KB-ME-006",
+      "name": "Mechanical Keyboard",
+      "category": "electronics",
+      "price": 95.50,
+      "currency": "USD",
+      "stock": 45,
+      "description": "Compact 65% mechanical keyboard with hot-swappable switches and USB-C."
+    },
+    {
+      "id": 7,
+      "sku": "CAP-NV-007",
+      "name": "Navy Baseball Cap",
+      "category": "apparel",
+      "price": 12.00,
+      "currency": "USD",
+      "stock": 180,
+      "description": "Six-panel navy cap with an adjustable strap and embroidered eyelets."
+    },
+    {
+      "id": 8,
+      "sku": "PEN-GL-008",
+      "name": "Gel Pen Set",
+      "category": "stationery",
+      "price": 5.30,
+      "currency": "USD",
+      "stock": 400,
+      "description": "Set of 10 quick-dry gel pens in assorted colors with 0.5mm tips."
+    }
+  ]
+}
